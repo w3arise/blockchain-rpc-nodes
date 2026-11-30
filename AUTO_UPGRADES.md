@@ -54,10 +54,10 @@ flowchart LR
 
 | Layer | What it does | What it does not do |
 | --- | --- | --- |
-| **Git** | Detect a newer same-series tag, write the pin, open a PR | Merge, restart nodes, rewrite compose |
+| **Git** | Detect a newer same-series and/or forward series-jump tag, write the pin, open up to two PRs | Merge, restart nodes, rewrite compose |
 | **Host** | After merge: copy that pin into existing `.env`, pull the image, recreate the container | Bump git, change secrets or L1 URLs |
 
-v1 does **not** auto-merge. Merge (and host apply) should follow a [release-notes check](#agent-release-notes-check) that the bump is still pin-only.
+v1 does **not** auto-merge. Merge (and host apply) should follow a [release-notes check](#agent-release-notes-check) that the bump is still pin-only. Series-jump PRs especially need that check (and often `AUTO_APPLY_HOLD=1` until a halt height / datadir backup).
 
 ## What “tag-only” means
 
@@ -65,21 +65,23 @@ A bump is tag-only when all of these hold:
 
 - The only repo edits are the pin in `env.template` (and the matching version URL in [CHAIN_LINKS.md](CHAIN_LINKS.md) if it names that tag).
 - Compose flags, genesis/waypoint, JWT, and datadir layout stay the same.
-- The new tag is still on the **currently pinned major.minor series**.
+- For the **same-series** PR: the new tag is still on the **currently pinned major.minor series**.
+- For the **series-jump** PR: the new tag is a forward `major.minor` with the same lead text (gated by `allow_series_jump`). Still pin-line-only in git; compose/datadir safety is the notes check, not CI.
 
 **Who decides that compose/genesis would not change for a given tag?**
 
-- **Series allowlist** ([`scripts/config/auto-upgrade.yaml`](scripts/config/auto-upgrade.yaml)) — a human, once: “patches on this major.minor are *usually* image-only.” CI uses only this plus same-series + fail-closed. It never reads notes.
+- **Series allowlist** ([`scripts/config/auto-upgrade.yaml`](scripts/config/auto-upgrade.yaml)) — a human, once: “patches on this major.minor are *usually* image-only,” and optionally `allow_series_jump` for proposing/applying forward series bumps. CI uses the allowlist + tag filters + fail-closed. It never reads notes.
 - **Per bump** — a **manual agent check** (check-client-updates skill): fetch release notes / git compare from the pinned tag to latest, and infer **pin-only** vs **needs-config**. That is what answers “would anything besides the pin change?” for *this* release. Ambiguous notes → needs-config.
 
-Weekly CI can still open a pin PR for allowlisted series. Merge (or a host apply) should wait until that notes check says pin-only — or a human has read the notes themselves.
+Weekly CI can open up to two pin PRs for allowlisted rows. Merge (or a host apply) should wait until that notes check says pin-only — or a human has read the notes themselves.
 
 What *is* automated vs inferred:
 
 | Check | Who | What it actually proves |
 | --- | --- | --- |
 | Allowlist row in [`scripts/config/auto-upgrade.yaml`](scripts/config/auto-upgrade.yaml) | Human (once per chain/series) | “Patch tags on this series are *expected* to be image-only.” |
-| Same major.minor as the current pin | [`scripts/check-auto-upgrades.sh`](scripts/check-auto-upgrades.sh) | Not a series jump (`1.48`→`1.49` never auto). |
+| Same major.minor as the current pin | [`scripts/check-auto-upgrades.sh`](scripts/check-auto-upgrades.sh) (default) | Same-series PR only (`auto-upgrade/tag-only`). |
+| Newer major.minor, same lead | Same script with `--series-jump` | Series-jump PR only when `allow_series_jump: true` (`auto-upgrade/series-jump`). |
 | Fail closed after `--write` | Same script | **Our write** only touched the pin line + CHAIN_LINKS URL. It does not inspect upstream. |
 | Release notes pin → latest | Agent (manual check-client-updates) | **This** bump is pin-only or needs-config, with quoted evidence. |
 | Merge the PR | Human | Confirms the agent (or their own reading). If needs-config, close the auto-PR and pause the YAML row. |
@@ -89,7 +91,9 @@ flowchart TD
   newTag[New upstream tag]
   listed{Chain in auto-upgrade.yaml?}
   series{Same major.minor as the current pin?}
-  write[Script writes pin plus CHAIN_LINKS URL]
+  jumpOk{allow_series_jump and newer series?}
+  writeSame[Write same-series pin PR]
+  writeJump[Write series-jump pin PR]
   closed{git diff only those allowed paths?}
   pr[Open PR]
   agent[Manual agent: read release notes pin to latest]
@@ -102,8 +106,10 @@ flowchart TD
   newTag --> listed
   listed -->|no| review
   listed -->|yes| series
-  series -->|no: 1.48 to 1.49, v29 to v31, Nitro 3.7 to 3.11| review
-  series -->|yes| write --> closed
+  series -->|yes| writeSame --> closed
+  series -->|no| jumpOk
+  jumpOk -->|yes| writeJump --> closed
+  jumpOk -->|no| review
   closed -->|unexpected files| abort
   closed -->|yes| pr --> agent
   agent --> class
@@ -113,10 +119,10 @@ flowchart TD
 
 Examples:
 
-- Aptos `v1.49` → `v1.50.1` — human series bump; then auto follows `v1.50.*`.
-- Aptos `v1.50` → `v1.51` — human bump onto the new series first; then auto can follow `v1.51.*`.
-- Abstract `v29` → `v31` — never auto (snapshot wipe).
-- Arbitrum Nitro series jumps (e.g. `3.11` → `3.12`) — needs-review until a human bumps the pin; then auto follows **that** series’ patches only. Cold-copy the datadir only when Offchain Labs notes/docs say one-way / cannot downgrade (not on every series jump).
+- Aptos `v1.50.1` → `v1.50.3` — same-series PR (`auto-upgrade/tag-only`).
+- Aptos `v1.50.1` → `v1.51.0` — series-jump PR (`auto-upgrade/series-jump`) when `allow_series_jump` is set; merge only after notes check. Both PRs can be open at once; pick one per chain (or merge same-series first and let the next weekly run refresh the jump).
+- Abstract `v29` → `v31` — never auto (not allowlisted; snapshot wipe).
+- Arbitrum Nitro series jumps (e.g. `3.11` → `3.12`) — CI may open a series-jump PR; treat as needs-review until notes say pin-only. Cold-copy the datadir only when Offchain Labs notes/docs say one-way / cannot downgrade.
 
 ## Agent release-notes check
 
@@ -196,32 +202,38 @@ Machine-readable source of truth: [`scripts/config/auto-upgrade.yaml`](scripts/c
 - `tag-only` — also a YAML row; CI may open a pin PR. Host apply after a [notes check](#agent-release-notes-check) says pin-only.
 - `needs-review` — agent playbook only; do not bump until a human picks.
 
-Adding a chain is one YAML object (id, pin file/var, image prefix, GitHub repo, tag prefix, compose dir, optional health URL, optional `image_tag_from: release_body` when the docker tag is not the git tag, optional `strip_git_prefix` when git tags include a component prefix, optional `apply_group` when two pins share a compose dir, optional `compose_file` when the pin's service lives in another compose file in that dir (a plain `.yml`/`.yaml` name, default `docker-compose.yml`, the same for every row of an `apply_group`), optional `allow_series_jump: true` when host apply may cross major.minor). Auto only follows tags that share major.minor with **whatever is currently pinned**. `allow_series_jump` does not change that; it only lets a merged series jump pass host `validate-pin`.
+Adding a chain is one YAML object (id, pin file/var, image prefix, GitHub repo, tag prefix, compose dir, optional health URL, optional `image_tag_from: release_body` when the docker tag is not the git tag, optional `strip_git_prefix` when git tags include a component prefix, optional `apply_group` when two pins share a compose dir, optional `compose_file` when the pin's service lives in another compose file in that dir (a plain `.yml`/`.yaml` name, default `docker-compose.yml`, the same for every row of an `apply_group`), optional `allow_series_jump: true` when CI may open a series-jump PR and host apply may cross major.minor). Default CI follows tags that share major.minor with **whatever is currently pinned**. With `allow_series_jump`, a second CI job also proposes the latest stable tag on a newer `major.minor` (same lead text).
 
-v1 allowlist: **Aptos**, **Arbitrum**, **Robinhood** (node and the optional feed relay), Superchain OP Stack (**Bob**, **Lisk**, **Mode**, **Optimism**, **Worldchain**), Conduit (**Katana**, **Plume**, **Ronin**, **Zircuit**), plus **Berachain** (bera-reth only), **Core**, **Gnosis Chain** (reth_gnosis + lighthouse), **Mantle** (mantle-op-geth + mantle-op-node), **Neo X**, **Sei**, and **Tempo**. OP Stack rows are one pin each (`*-op-reth` / `*-op-node`) with a shared `apply_group` so hosts run `./scripts/apply-tag-only.sh katana` once. OP Labs git tags are `op-reth/v*` / `op-node/v*`; `strip_git_prefix` maps those to docker tags `v*`. Tempo strips the git `tempo/v` (`tempo/v1.17.0` → GHCR `1.17.0`). Conduit execution uses `conduitxyz/conduit-op-reth` tags `v*`. Arbitrum, Plume and Robinhood are Nitro `image_tag_from: release_body` without a suffix: the body names the plain tag (`v3.12.1-<hash>`); a pin may also be a `-stripped` tag set by hand when a release ships only that image. The Robinhood feed relay has no `image_tag_suffix`, like the node rows: CI pins whatever image the release body names (plain, or `-stripped` set by hand; same contents, `-stripped` lacks debug symbols), and uses `compose_file: docker-compose.relay.yml`, so its apply never touches the node. Core and Neo X set `compose_build: true` (version-only `GETH_VERSION`; apply rebuilds the local image). Auto only follows tags that share major.minor with **whatever is currently pinned**.
+v1 allowlist: **Aptos**, **Arbitrum**, **Robinhood** (node and the optional feed relay), Superchain OP Stack (**Bob**, **Lisk**, **Mode**, **Optimism**, **Worldchain**), Conduit (**Katana**, **Plume**, **Ronin**, **Zircuit**), plus **Berachain** (bera-reth only), **Core**, **Gnosis Chain** (reth_gnosis + lighthouse), **Mantle** (mantle-op-geth + mantle-op-node), **Neo X**, **Sei**, and **Tempo**. OP Stack rows are one pin each (`*-op-reth` / `*-op-node`) with a shared `apply_group` so hosts run `./scripts/apply-tag-only.sh katana` once. OP Labs git tags are `op-reth/v*` / `op-node/v*`; `strip_git_prefix` maps those to docker tags `v*`. Tempo strips the git `tempo/v` (`tempo/v1.17.0` → GHCR `1.17.0`). Conduit execution uses `conduitxyz/conduit-op-reth` tags `v*`. Arbitrum, Plume and Robinhood are Nitro `image_tag_from: release_body` without a suffix: the body names the plain tag (`v3.12.1-<hash>`); a pin may also be a `-stripped` tag set by hand when a release ships only that image. The Robinhood feed relay has no `image_tag_suffix`, like the node rows: CI pins whatever image the release body names (plain, or `-stripped` set by hand; same contents, `-stripped` lacks debug symbols), and uses `compose_file: docker-compose.relay.yml`, so its apply never touches the node. Core and Neo X set `compose_build: true` (version-only `GETH_VERSION`; apply rebuilds the local image). Every allowlisted row currently sets `allow_series_jump: true`.
 
 ## Git layer (detect + PR)
 
 ```mermaid
 flowchart TD
   trigger[Monday 08:00 UTC or workflow_dispatch]
-  checkout[checkout main]
-  write["check-auto-upgrades.sh --write"]
-  diff{Working tree only pin plus CHAIN_LINKS URL?}
-  pr[Open PR on auto-upgrade/tag-only]
+  checkout1[checkout main]
+  checkout2[checkout main]
+  writeSame["check-auto-upgrades.sh --write"]
+  writeJump["check-auto-upgrades.sh --write --series-jump"]
+  prSame[PR auto-upgrade/tag-only]
+  prJump[PR auto-upgrade/series-jump]
   skip[No PR]
   abort[Fail closed: restore, no PR]
 
-  trigger --> checkout --> write --> diff
-  diff -->|no changes| skip
-  diff -->|unexpected files| abort
-  diff -->|yes| pr
+  trigger --> checkout1 --> writeSame
+  trigger --> checkout2 --> writeJump
+  writeSame -->|pin + CHAIN_LINKS only| prSame
+  writeJump -->|pin + CHAIN_LINKS only| prJump
+  writeSame -->|no bumps| skip
+  writeJump -->|no bumps| skip
+  writeSame -->|unexpected files| abort
+  writeJump -->|unexpected files| abort
 ```
 
 Pieces:
 
-- [`scripts/check-auto-upgrades.sh`](scripts/check-auto-upgrades.sh) — reads each YAML row, lists GitHub tags, keeps same-series stable tags (drops `-rc`, `-alpha`, …), writes the pin if upstream is newer. When `image_tag_from: release_body` (Arbitrum), the pin is the docker tag named in that git tag’s release body.
-- [`.github/workflows/auto-upgrade.yml`](.github/workflows/auto-upgrade.yml) — weekly + manual; **no auto-merge**. The job writes the bump table (`Chain` / `From` / `To` / `Release notes`) from `check-auto-upgrades.sh` into the PR body. **Release notes** links to the GitHub release for the new tag. Before merge, run the [agent notes check](#agent-release-notes-check) (or read the notes yourself).
+- [`scripts/check-auto-upgrades.sh`](scripts/check-auto-upgrades.sh) — reads each YAML row, lists GitHub tags, drops `-rc` / `-alpha` / …, writes the pin if upstream is newer. Default: same-series only. `--series-jump`: newest stable tag on a higher `major.minor` for rows with `allow_series_jump: true`. When `image_tag_from: release_body` (Arbitrum), the pin is the docker tag named in that git tag’s release body.
+- [`.github/workflows/auto-upgrade.yml`](.github/workflows/auto-upgrade.yml) — weekly + manual; **two jobs**, **no auto-merge**. Each job writes its bump table (`Chain` / `From` / `To` / `Release notes`) into the PR body. **Release notes** links to the GitHub release for the new tag. Before merge, run the [agent notes check](#agent-release-notes-check) (or read the notes yourself).
 - Fail closed: if `--write` touches anything other than the pin line and the CHAIN_LINKS version URL, it restores and exits.
 
 ### What `--write` actually edits
@@ -268,12 +280,13 @@ Arbitrum is the same pin-line write, with `chain_links: false`. GitHub’s lates
 Local check without writing:
 
 ```bash
-./scripts/check-auto-upgrades.sh
+./scripts/check-auto-upgrades.sh                 # same-series
+./scripts/check-auto-upgrades.sh --series-jump   # forward major.minor only
 ```
 
 ### GitHub Actions and pull requests
 
-The workflow uses the default `GITHUB_TOKEN`. That token can push the `auto-upgrade/tag-only` branch, but **it cannot open a pull request** unless the repo allows it.
+The workflow uses the default `GITHUB_TOKEN`. That token can push the `auto-upgrade/tag-only` and `auto-upgrade/series-jump` branches, but **it cannot open a pull request** unless the repo allows it.
 
 If the job is green (or only warns) and **no PR appears**:
 
@@ -281,7 +294,7 @@ If the job is green (or only warns) and **no PR appears**:
 
 That checkbox does **not** auto-merge and does not replace review. It only lets the Actions bot *create* the PR. Merge stays a human click.
 
-If you leave it off, run `./scripts/check-auto-upgrades.sh --write` locally and open the PR yourself.
+If you leave it off, run `./scripts/check-auto-upgrades.sh --write` and/or `--write --series-jump` locally and open the PR(s) yourself.
 
 ## Host layer (apply)
 
@@ -350,9 +363,9 @@ Anything else blocks the merge: the rest of `scripts/` (including `scripts/lib/a
 - same `major.minor` series as the applied pin, unless that row sets `allow_series_jump: true`; then the tag must still have the applied pin's shape (same leading text, then `major.minor`) and a series no lower than the applied one. `latest` and a lower `major.minor` are denied (a patch downgrade within the series still passes); roll back by hand with `apply-tag-only.sh`
 - not in `exclude`; ends with `image_tag_suffix` when set
 
-`allow_series_jump` is host apply only. Weekly CI still opens pin PRs inside the series currently pinned in git. A series jump still lands as a human PR. After that PR is merged, a host that has pulled the YAML flag applies the new pin without a same-series deny. Set the flag on every row of an `apply_group`. `allow_series_jump` is an apply key, so on a host where that chain is set up the YAML change blocks the fast-forward; pull that commit by hand once.
+`allow_series_jump` gates both CI series-jump PRs and host `validate-pin` across major.minor. Same-series PRs still open without it. After a series-jump PR is merged, a host that has the flag applies the new pin without a same-series deny. Set the flag on every row of an `apply_group`. `allow_series_jump` is an apply key, so on a host where that chain is set up the YAML change blocks the fast-forward; pull that commit by hand once.
 
-Every row sets the flag, so a merged series-jump PR reaches running nodes on the next cron run. Merge it when the upgrade is due (halt height, fork time), or set `AUTO_APPLY_HOLD=1` in that chain's `.env` first. When the release notes say the database cannot be downgraded, hold the chain, cold-copy the datadir, then remove the hold. Remove the flag from a row to keep that chain on same-series tags only.
+Every row sets the flag, so a merged series-jump PR reaches running nodes on the next cron run. Merge it when the upgrade is due (halt height, fork time), or set `AUTO_APPLY_HOLD=1` in that chain's `.env` first. When the release notes say the database cannot be downgraded, hold the chain, cold-copy the datadir, then remove the hold. Remove the flag from a row to keep that chain on same-series tags (and PRs) only.
 
 | Rule | Why |
 | --- | --- |
