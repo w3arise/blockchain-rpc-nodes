@@ -181,15 +181,42 @@ def load_chains(path: Path) -> list[dict]:
     return chains
 
 
-def series_from_tag(tag: str) -> str:
+def series_parts(tag: str) -> tuple[str, int, int]:
+    """Lead text plus major.minor ints from a pin/git tag (same shape as pin_problem)."""
     match = re.search(r"^(.*?)(\d+)\.(\d+)", tag)
     if not match:
         raise SystemExit(f"cannot derive major.minor series from tag: {tag}")
-    return f"{match.group(1)}{match.group(2)}.{match.group(3)}"
+    return match.group(1), int(match.group(2)), int(match.group(3))
+
+
+def series_from_tag(tag: str) -> str:
+    lead, major, minor = series_parts(tag)
+    return f"{lead}{major}.{minor}"
 
 
 def same_series(tag: str, series: str) -> bool:
     return re.match(re.escape(series) + r"($|[.\-])", tag) is not None
+
+
+def newer_series(tag: str, current: str) -> bool:
+    """True when TAG shares CURRENT's lead text and has a higher major.minor.
+
+    Rejects unrelated majors that share a short lead (e.g. Nitro ``v2025.01.21``
+    next to ``v3.12.x``): calendar-style majors (>=1000) when the pin is below
+    1000, or a jump of more than 100 major versions.
+    """
+    lead, major, minor = series_parts(current)
+    match = re.match(re.escape(lead) + r"(\d+)\.(\d+)($|[.\-])", tag)
+    if not match:
+        return False
+    new_maj, new_min = int(match.group(1)), int(match.group(2))
+    if (new_maj, new_min) <= (major, minor):
+        return False
+    if new_maj >= 1000 and major < 1000:
+        return False
+    if new_maj > major + 100:
+        return False
+    return True
 
 
 def excluded(tag: str, exclude: str) -> bool:
@@ -234,12 +261,20 @@ def pin_problem(chain: dict, current: str, new: str) -> str:
     if not chain.get("allow_series_jump"):
         if not same_series(tag, series):
             return f"tag {tag!r} is outside the applied series {series}.*"
-    else:
+    elif not same_series(tag, series):
+        # Forward jump: same lead + higher major.minor, with newer_series sanity.
         new_match = re.match(re.escape(lead) + r"(\d+)\.(\d+)($|[.\-])", tag)
         if not new_match:
             return f"tag {tag!r} is not a {lead}<major>.<minor> version tag"
-        if (int(new_match.group(1)), int(new_match.group(2))) < applied:
+        new_maj, new_min = int(new_match.group(1)), int(new_match.group(2))
+        if (new_maj, new_min) < applied:
             return f"tag {tag!r} is older than the applied series {series}; roll back by hand"
+        if new_maj >= 1000 and applied[0] < 1000:
+            return f"tag {tag!r} looks like a calendar/unrelated major vs applied {series}"
+        if new_maj > applied[0] + 100:
+            return f"tag {tag!r} jumps too far from applied series {series}"
+        if not newer_series(tag, current[len(prefix) :]):
+            return f"tag {tag!r} is outside the applied series {series}.*"
     if excluded(tag, chain.get("exclude", "")):
         return f"tag {tag!r} matches exclude {chain.get('exclude')!r}"
     suffix = chain.get("image_tag_suffix", "")
@@ -364,6 +399,11 @@ def main() -> int:
     filter_p.add_argument("--exclude", default="")
     filter_p.add_argument("--strip-prefix", default="")
     filter_p.add_argument("--pin-tag-prefix", default="")
+    jump_p = sub.add_parser("filter-series-jump")
+    jump_p.add_argument("--current", required=True)
+    jump_p.add_argument("--exclude", default="")
+    jump_p.add_argument("--strip-prefix", default="")
+    jump_p.add_argument("--pin-tag-prefix", default="")
     validate_p = sub.add_parser("validate-pin")
     validate_p.add_argument("id")
     validate_p.add_argument("--current", required=True)
@@ -392,8 +432,7 @@ def main() -> int:
             )
         )
         return 0
-    if args.cmd == "filter-series":
-        series = series_from_tag(args.current)
+    if args.cmd in ("filter-series", "filter-series-jump"):
         for line in sys.stdin:
             tag = line.strip()
             if not tag:
@@ -401,7 +440,10 @@ def main() -> int:
             comparable = pin_form(tag, args.strip_prefix, args.pin_tag_prefix)
             if excluded(tag, args.exclude) or excluded(comparable, args.exclude):
                 continue
-            if same_series(comparable, series):
+            if args.cmd == "filter-series":
+                if same_series(comparable, series_from_tag(args.current)):
+                    print(tag)
+            elif newer_series(comparable, args.current):
                 print(tag)
         return 0
 

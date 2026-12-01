@@ -1,18 +1,22 @@
 #!/usr/bin/env bash
 #
 # Compare tag-only allowlisted pins (scripts/config/auto-upgrade.yaml) to upstream
-# and optionally write same-series image bumps.
+# and optionally write image bumps.
 #
 # Usage:
-#   ./scripts/check-auto-upgrades.sh           # report only (exit 1 if bumps exist)
-#   ./scripts/check-auto-upgrades.sh --write   # bump env.template (+ CHAIN_LINKS)
+#   ./scripts/check-auto-upgrades.sh                    # same-series report
+#   ./scripts/check-auto-upgrades.sh --write            # write same-series bumps
+#   ./scripts/check-auto-upgrades.sh --series-jump      # series-jump report
+#   ./scripts/check-auto-upgrades.sh --write --series-jump
+#
+# Default mode: latest stable tag on the currently pinned major.minor.
+# --series-jump: latest stable tag on a newer major.minor (same lead text),
+# only for rows with allow_series_jump: true. Exit 1 when bumps exist and
+# --write was not passed (CI uses that to decide whether to open a PR).
 #
 # When AUTO_UPGRADE_PR_BODY is set and upgrades exist, write a markdown PR
 # body (table of chain / from / to / release notes) to that path. The GitHub
 # workflow uses this for the weekly PR description. The file is not committed.
-#
-# Auto only follows the currently pinned major.minor series. Crossing a
-# minor/major line is always needs-review.
 #
 set -euo pipefail
 
@@ -23,11 +27,24 @@ YAML_FILE="${SCRIPT_DIR}/config/auto-upgrade.yaml"
 CHAIN_LINKS="${REPO_ROOT}/CHAIN_LINKS.md"
 
 WRITE=0
-if [[ "${1:-}" == "--write" ]]; then
-  WRITE=1
-elif [[ -n "${1:-}" ]]; then
-  echo "Usage: $0 [--write]" >&2
-  exit 2
+SERIES_JUMP=0
+for arg in "$@"; do
+  case "${arg}" in
+    --write) WRITE=1 ;;
+    --series-jump) SERIES_JUMP=1 ;;
+    *)
+      echo "Usage: $0 [--write] [--series-jump]" >&2
+      exit 2
+      ;;
+  esac
+done
+
+if [[ "${SERIES_JUMP}" -eq 1 ]]; then
+  FILTER_CMD=filter-series-jump
+  MODE_LABEL="series-jump"
+else
+  FILTER_CMD=filter-series
+  MODE_LABEL="same-series"
 fi
 
 cd "${REPO_ROOT}"
@@ -179,11 +196,26 @@ write_pr_body() {
     return 0
   fi
   {
-    echo "Same-series tag-only pin bump from \`scripts/config/auto-upgrade.yaml\`."
-    echo
-    bump_table_md
-    echo
-    echo "Merge is the human gate that the series is still tag-only. This workflow does not auto-merge."
+    if [[ "${SERIES_JUMP}" -eq 1 ]]; then
+      echo "Series-jump tag-only pin bump from \`scripts/config/auto-upgrade.yaml\`."
+      echo
+      echo "Each row moves to the latest stable tag on a **newer** \`major.minor\` (same lead text)."
+      echo "Same-series patches, when any, are a separate PR on \`auto-upgrade/tag-only\`."
+      echo
+      bump_table_md
+      echo
+      echo "Treat this as needs-review until release notes say the bump is still pin-only."
+      echo "Before merge on a live host: set \`AUTO_APPLY_HOLD=1\` when the upgrade has a"
+      echo "halt height / fork time, or when notes say the DB cannot be downgraded (cold-copy first)."
+      echo "This workflow does not auto-merge."
+    else
+      echo "Same-series tag-only pin bump from \`scripts/config/auto-upgrade.yaml\`."
+      echo
+      bump_table_md
+      echo
+      echo "Merge is the human gate that the series is still tag-only. This workflow does not auto-merge."
+      echo "Series jumps (newer major.minor), when any, are a separate PR on \`auto-upgrade/series-jump\`."
+    fi
     echo
     echo "After merge, hosts apply with \`./scripts/apply-tag-only.sh <id>\`"
     echo "for each bumped chain (\`scripts/config/auto-upgrade.yaml\`)."
@@ -264,14 +296,14 @@ BEFORE_FILES="$(git diff --name-only || true)"
 BUMPS=0
 SUMMARY=()
 
-echo "Tag-only auto-upgrade check (same-series only)"
+echo "Tag-only auto-upgrade check (${MODE_LABEL})"
 echo
 
 for chain_id in "${CHAIN_IDS[@]}"; do
   unset AUTO_IMAGE_TAG_FROM AUTO_CHAIN_LINKS AUTO_EXCLUDE \
     AUTO_HEALTH_PATH AUTO_HEALTH_PORT_VAR AUTO_HEALTH_BIND_VAR \
     AUTO_STRIP_GIT_PREFIX AUTO_APPLY_GROUP AUTO_IMAGE_TAG_SUFFIX \
-    AUTO_COMPOSE_BUILD AUTO_PIN_TAG_PREFIX
+    AUTO_COMPOSE_BUILD AUTO_PIN_TAG_PREFIX AUTO_ALLOW_SERIES_JUMP
   # shellcheck disable=SC1090
   eval "$(python3 "${YAML_PY}" --file "${YAML_FILE}" export "${chain_id}")"
 
@@ -284,6 +316,12 @@ for chain_id in "${CHAIN_IDS[@]}"; do
   echo "  pin:    ${current_image}"
   echo "  series: ${series}.*"
 
+  if [[ "${SERIES_JUMP}" -eq 1 && "${AUTO_ALLOW_SERIES_JUMP:-false}" != "true" ]]; then
+    echo "  skip:   allow_series_jump is not set"
+    echo
+    continue
+  fi
+
   if [[ "${AUTO_SOURCE_TYPE}" != "github_releases" ]]; then
     echo "ERROR: unsupported source_type ${AUTO_SOURCE_TYPE} for ${chain_id}" >&2
     exit 1
@@ -295,12 +333,17 @@ for chain_id in "${CHAIN_IDS[@]}"; do
   }
   mapfile -t tags < <(
     printf '%s\n' "${tags_raw}" \
-      | python3 "${YAML_PY}" filter-series --current "${current_tag}" \
+      | python3 "${YAML_PY}" "${FILTER_CMD}" --current "${current_tag}" \
         --exclude="${AUTO_EXCLUDE:-}" --strip-prefix "${AUTO_STRIP_GIT_PREFIX:-}" \
         --pin-tag-prefix "${AUTO_PIN_TAG_PREFIX:-}" \
       | sort -V
   )
   if [[ "${#tags[@]}" -eq 0 ]]; then
+    if [[ "${SERIES_JUMP}" -eq 1 ]]; then
+      echo "  latest: (no newer major.minor on this lead)"
+      echo
+      continue
+    fi
     echo "ERROR: no same-series tags for ${chain_id} from ${AUTO_SOURCE_REPO}" >&2
     exit 1
   fi
@@ -311,6 +354,7 @@ for chain_id in "${CHAIN_IDS[@]}"; do
     exit 1
   }
   latest_image="${AUTO_IMAGE_PREFIX}${latest_tag}"
+  latest_series="$(python3 "${YAML_PY}" series "${latest_tag}")"
 
   if [[ "${current_tag}" == "${latest_tag}" ]]; then
     echo "  latest: ${latest_image}  (ok)"
@@ -324,7 +368,11 @@ for chain_id in "${CHAIN_IDS[@]}"; do
     continue
   fi
 
-  echo "  latest: ${latest_image}  (upgrade available)"
+  if [[ "${SERIES_JUMP}" -eq 1 ]]; then
+    echo "  jump:   ${latest_image}  (${series}.* → ${latest_series}.*)"
+  else
+    echo "  latest: ${latest_image}  (upgrade available)"
+  fi
   echo
   BUMPS=$((BUMPS + 1))
   SUMMARY+=("${chain_id}"$'\t'"${current_tag}"$'\t'"${latest_tag}"$'\t'"$(release_notes_url "${AUTO_SOURCE_REPO}" "${latest_git_tag}")")
@@ -340,20 +388,27 @@ for chain_id in "${CHAIN_IDS[@]}"; do
 done
 
 if [[ "${BUMPS}" -eq 0 ]]; then
-  echo "Pinned tag-only versions match the latest same-series upstream tags."
+  if [[ "${SERIES_JUMP}" -eq 1 ]]; then
+    echo "No forward series jumps for allow_series_jump rows."
+  else
+    echo "Pinned tag-only versions match the latest same-series upstream tags."
+  fi
   exit 0
 fi
 
-echo "Upgrades:"
+echo "Upgrades (${MODE_LABEL}):"
 bump_table_md
 write_pr_body
 
 if [[ "${WRITE}" -eq 0 ]]; then
   echo
   echo "Re-run with --write to bump env.template (and CHAIN_LINKS.md when listed)."
+  if [[ "${SERIES_JUMP}" -eq 1 ]]; then
+    echo "Series-jump mode: ./scripts/check-auto-upgrades.sh --write --series-jump"
+  fi
   exit 1
 fi
 
 echo
-echo "Wrote ${BUMPS} tag-only pin bump(s)."
+echo "Wrote ${BUMPS} tag-only ${MODE_LABEL} pin bump(s)."
 exit 0

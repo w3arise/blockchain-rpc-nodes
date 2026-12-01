@@ -10,8 +10,8 @@ permissions:
   pull-requests: write
 
 jobs:
-  bump-pins:
-    name: Bump tag-only pins
+  bump-same-series:
+    name: Bump same-series pins
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
@@ -25,7 +25,7 @@ jobs:
             printf '%s\n' "Same-series tag-only pin bump from \`scripts/config/auto-upgrade.yaml\`." > "${AUTO_UPGRADE_PR_BODY}"
           fi
 
-      - name: Open pull request
+      - name: Open same-series pull request
         uses: peter-evans/create-pull-request@v8
         with:
           token: ${{ secrets.GITHUB_TOKEN }}
@@ -40,3 +40,34 @@ jobs:
 
             Same-series image tags only (scripts/config/auto-upgrade.yaml).
           body-path: ${{ runner.temp }}/auto-upgrade-pr-body.md
+
+  bump-series-jump:
+    name: Bump series-jump pins
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Check and write series-jump pin bumps
+        env:
+          AUTO_UPGRADE_PR_BODY: ${{ runner.temp }}/auto-upgrade-series-jump-pr-body.md
+        run: |
+          ./scripts/check-auto-upgrades.sh --write --series-jump
+          if [[ ! -f "${AUTO_UPGRADE_PR_BODY}" ]]; then
+            printf '%s\n' "Series-jump tag-only pin bump from \`scripts/config/auto-upgrade.yaml\`." > "${AUTO_UPGRADE_PR_BODY}"
+          fi
+
+      - name: Open series-jump pull request
+        uses: peter-evans/create-pull-request@v8
+        with:
+          token: ${{ secrets.GITHUB_TOKEN }}
+          branch: auto-upgrade/series-jump
+          delete-branch: true
+          add-paths: |
+            **/env.template
+            CHAIN_LINKS.md
+          title: Bump tag-only client pins (series jump)
+          commit-message: |
+            Bump tag-only client pins across major.minor.
+
+            Forward series jumps only (scripts/config/auto-upgrade.yaml allow_series_jump).
+          body-path: ${{ runner.temp }}/auto-upgrade-series-jump-pr-body.md

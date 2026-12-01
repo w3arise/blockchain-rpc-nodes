@@ -1,20 +1,23 @@
 # Tag-only auto-upgrade allowlist.
 #
 # Lookup rules stay in CLIENT_UPDATES.md. This file is the machine-readable
-# subset: chains that may auto-PR and host-apply a same-series pin swap.
+# subset: chains that may auto-PR and host-apply a pin swap.
 # Do not store “latest” tags here — scripts re-check upstream each run.
 #
 # Add a chain only when compose, genesis, JWT, and datadir layout stay the
 # same across patch tags on the currently pinned major.minor series.
-# CI never crosses a minor/major line: a series jump is a human PR (needs-review),
-# then CI follows patches on that series.
 #
-# allow_series_jump: true (set on every row) — host auto-apply may install a merged pin whose
-# major.minor differs from the pin already in .env. Set it on every row of
-# an apply_group. CI still opens PRs only for the pinned series. Image
-# prefix, exclude, and tag shape are still checked. The jump must be forward
-# and version-shaped (same leading text as the applied pin, then a higher
-# major.minor); `latest` or a lower series is denied (roll back by hand).
+# CI opens two PRs when both apply:
+#   auto-upgrade/tag-only     — latest stable tag on the pinned major.minor
+#   auto-upgrade/series-jump  — latest stable tag on a newer major.minor
+#                               (only rows with allow_series_jump: true)
+#
+# allow_series_jump: true — CI may open a series-jump PR for this row, and host
+# auto-apply may install a merged pin whose major.minor differs from .env.
+# Set it on every row of an apply_group. Image prefix, exclude, and tag shape
+# are still checked. The jump must be forward and version-shaped (same leading
+# text as the applied pin, then a higher major.minor); `latest` or a lower
+# series is denied (roll back by hand).
 
 chains:
   - id: aptos
