@@ -12,6 +12,8 @@ services:
       - --syncmode=${GETH_SYNC_MODE}
       - --gcmode=${GC_MODE}
       - --txlookuplimit=${TXLOOKUP_LIMIT}
+      # Disables filtermaps log search index (not receipt/log storage). eth_getLogs falls back to slow unindexed scans.
+      - --history.logs.disable
       - --snapshot=false
       - --maxpeers=0
       - --rollup.sequencerhttp=${SEQUENCER_HTTP}
