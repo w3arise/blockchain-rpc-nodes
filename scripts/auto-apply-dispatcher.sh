@@ -136,12 +136,29 @@ pull_checkout() {
       fi
       echo \"\${local_rev}\"
       echo \"\${remote_rev}\"
-      echo \"Commits \${local_rev:0:8} -> \${remote_rev:0:8}:\"
-      git log --oneline \"\${local_rev}..\${remote_rev}\"
-      echo
-      git diff --stat --no-renames \"\${local_rev}\" \"\${remote_rev}\"
-      echo
-      git diff --no-renames --no-color \"\${local_rev}\" \"\${remote_rev}\"
+      # Review only set-up chain dirs (*/.env). The ff still updates the whole tree.
+      dirs=()
+      for envf in */.env; do
+        [[ -f \"\${envf}\" ]] || continue
+        dirs+=(\"\${envf%/.env}\")
+      done
+      echo \"Commits \${local_rev:0:8} -> \${remote_rev:0:8} touching set-up dirs:\"
+      if [[ \${#dirs[@]} -eq 0 ]]; then
+        echo \"(no */.env in this checkout; nothing to show under a chain folder)\"
+      else
+        echo \"Folders: \${dirs[*]}\"
+        echo \"(fast-forward still merges the whole checkout; diff is scoped to these dirs)\"
+        echo
+        git log --oneline \"\${local_rev}..\${remote_rev}\" -- \"\${dirs[@]}\"
+        echo
+        if git diff --quiet --no-renames \"\${local_rev}\" \"\${remote_rev}\" -- \"\${dirs[@]}\"; then
+          echo \"No file changes under: \${dirs[*]}\"
+        else
+          git diff --stat --no-renames \"\${local_rev}\" \"\${remote_rev}\" -- \"\${dirs[@]}\"
+          echo
+          git diff --no-renames --no-color \"\${local_rev}\" \"\${remote_rev}\" -- \"\${dirs[@]}\"
+        fi
+      fi
       echo NEED_REVIEW
     "
   )"
