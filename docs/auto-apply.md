@@ -133,7 +133,7 @@ flowchart TD
   script -->|yes| own{".git owned by user?"}
   own -->|"no, DENY"| failed
   own -->|yes| pullq{"--pull?"}
-  pullq -->|yes| pull["runuser: git fetch;<br/>show log+diff; ask y/N;<br/>ff-only merge"]
+  pullq -->|yes| pull["runuser: git fetch;<br/>show log+diff for */.env dirs only;<br/>ask y/N; ff-only whole tree"]
   pull -->|deny or declined| failed
   pull -->|ok, and not dry-run| applyAfter["runuser: auto-apply-if-merged.sh<br/>no --force"]
   pull -->|ok, dry-run| next["next line"]
