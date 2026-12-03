@@ -118,7 +118,7 @@ Root cron or by hand, from a root-owned installed copy.
 
 ```mermaid
 flowchart TD
-  start(["sudo auto-apply-dispatcher<br/>optional --dry-run, --force (terminal only)"]) --> rootq{"running as root?"}
+  start(["sudo auto-apply-dispatcher<br/>optional --dry-run, --force or --pull<br/>terminal only for --force/--pull"]) --> rootq{"running as root?"}
   rootq -->|no| err["ERROR, exit 1"]
   rootq -->|yes| self{"own file and dir root-owned,<br/>not group/world-writable?"}
   self -->|"no, DENY"| err
@@ -132,9 +132,16 @@ flowchart TD
   script -->|"no, DENY"| failed
   script -->|yes| own{".git owned by user?"}
   own -->|"no, DENY"| failed
-  own -->|yes| run["runuser -l user:<br/>auto-apply-if-merged.sh"]
+  own -->|yes| pullq{"--pull?"}
+  pullq -->|yes| pull["runuser: git fetch;<br/>show log+diff; ask y/N;<br/>ff-only merge"]
+  pull -->|deny or declined| failed
+  pull -->|ok, and not dry-run| applyAfter["runuser: auto-apply-if-merged.sh<br/>no --force"]
+  pull -->|ok, dry-run| next["next line"]
+  applyAfter -->|non-zero| failed
+  applyAfter -->|ok| next
+  pullq -->|no| run["runuser -l user:<br/>auto-apply-if-merged.sh<br/>optional --dry-run/--force"]
   run -->|non-zero| failed
-  run -->|ok| next(["next line"])
+  run -->|ok| next
   failed --> next
   next --> loop
   next -->|all done| exitq{"any failures?"}
