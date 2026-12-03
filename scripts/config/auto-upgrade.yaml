@@ -204,7 +204,8 @@ chains:
 
   - id: lisk-op-reth
     class: tag-only
-    allow_series_jump: true
+    # Paused: op-reth >=2.10 dropped built-in --chain=lisk (registry sunset).
+    allow_series_jump: false
     env_file: lisk/env.template
     var: OP_RETH_IMAGE
     image_prefix: "us-docker.pkg.dev/oplabs-tools-artifacts/images/op-reth:"
@@ -221,7 +222,8 @@ chains:
 
   - id: lisk-op-node
     class: tag-only
-    allow_series_jump: true
+    # Paused: op-node >=1.21 dropped OP_NODE_NETWORK=lisk-mainnet (registry sunset).
+    allow_series_jump: false
     env_file: lisk/env.template
     var: OP_NODE_IMAGE
     image_prefix: "us-docker.pkg.dev/oplabs-tools-artifacts/images/op-node:"
@@ -335,7 +337,8 @@ chains:
   # Version-only pin; local image neox-geth:${GETH_VERSION} is built on apply.
   - id: neox
     class: tag-only
-    allow_series_jump: true
+    # Paused: v0.7+ needs offline pebble-upgrade + genesis init (not pin-only).
+    allow_series_jump: false
     env_file: neox/env.template
     var: GETH_VERSION
     image_prefix: ""
