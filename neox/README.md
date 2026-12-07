@@ -17,6 +17,10 @@ Same-series binaries are **tag-only**. After a pin PR merges, apply rebuilds the
 ./scripts/apply-tag-only.sh neox
 ```
 
+## Upgrade
+
+One-shot **v0.6.x → v0.7.0** Undulation migrate (offline Pebble + genesis re-init): [`NEOX_V0.7.0_UPGRADE.md`](../NEOX_V0.7.0_UPGRADE.md). Do not use `./init-database.sh` for that path.
+
 ## Snapshot
 
 Restore snapshot data into `$HOME/neox-data`, then skip `init-database.sh`:
