@@ -19,17 +19,7 @@ Same-series binaries are **tag-only**. After a pin PR merges, apply rebuilds the
 
 ## Upgrade
 
-When release notes require an offline DB migrate (Pebble + genesis re-init) on an existing datadir:
-
-```bash
-# stop the node first; cold-copy $HOST_DATADIR when notes say one-way
-# copy GETH_VERSION from env.template into .env
-docker compose build
-./migrate-datadir.sh          # or: ./migrate-datadir.sh testnet
-docker compose up -d
-```
-
-Do **not** use `./init-database.sh` for that path — it offers to wipe an existing `geth` database. Fresh sync still uses `./init-database.sh`. Official release steps: [bane-labs/go-ethereum releases](https://github.com/bane-labs/go-ethereum/releases).
+One-shot **v0.6.x → v0.7.0** Undulation migrate (offline Pebble + genesis re-init): [`NEOX_V0.7.0_UPGRADE.md`](../NEOX_V0.7.0_UPGRADE.md). Do not use `./init-database.sh` for that path.
 
 ## Snapshot
 
