@@ -550,6 +550,8 @@ chains:
     health_mode: block_time
     health_port_var: HTTP_PORT
 
+  # No execution pin in YAML (world-chain image is hand-bumped). Health lives on
+  # the op-node row so apply_group worldchain still probes EL HTTP for a fresh block.
   - id: worldchain-op-node
     class: tag-only
     allow_series_jump: true
@@ -564,6 +566,8 @@ chains:
     tag_prefix: op-node/v
     strip_git_prefix: "op-node/"
     exclude: "-rc,-alpha,-beta,-unsafe,-testnet,-pr"
+    health_mode: block_time
+    health_port_var: HTTP_PORT
 
   - id: zircuit-op-reth
     class: tag-only
