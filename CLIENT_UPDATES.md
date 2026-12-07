@@ -71,14 +71,14 @@ Allowlist: [`scripts/config/auto-upgrade.yaml`](scripts/config/auto-upgrade.yaml
 | Katana | `OP_RETH_IMAGE`, `OP_NODE_IMAGE` | Conduit op-reth + OP Labs op-node | tag-only |
 | Lens | `EN_VERSION` | `lens-protocol/lens-chain-node` `mainnet-external-node.yml` (often older than Matter Labs Docker) | needs-review |
 | Linea | `BESU_IMAGE`, `MARU_IMAGE`, `NETHERMIND_VERSION` | `Consensys/linea-monorepo` getting-started compose + `linea-besu-package` releases. Besu tags are `N.N.N-YYYYMMDD-sha`, not the old `beta-v4.4-rc*` scheme. Nethermind: Linea-recommended, not generic `NethermindEth/nethermind` | needs-review |
-| Lisk | `OP_RETH_IMAGE`, `OP_NODE_IMAGE` | Shared Superchain (this repo uses op-reth; `LiskHQ/lisk-node` may still pin op-geth) | tag-only |
+| Lisk | `OP_RETH_IMAGE`, `OP_NODE_IMAGE` | Lisk Chain shut down ([announcement](https://lisk.com/blog/posts/lisk-chain-has-closed/)). `lisk/` kept for historical archive; not on the auto-upgrade allowlist | historical (no auto) |
 | Mantle | `OP_GETH_IMAGE`, `OP_NODE_IMAGE` | `mantlenetworkio/op-geth` + `mantlenetworkio/mantle-v2` git tags `v*` (images `mantlenetworkio/mantle-op-geth`, `mantlenetworkio/mantle-op-node`). Same-series auto (`apply_group: mantle`). Networks compose can lag — **not** generic OP Labs | tag-only |
 | Metis | `DTL_IMAGE`, `L2GETH_IMAGE` | [metis-ansible](https://github.com/MetisProtocol/metis-ansible) `playbooks/files/andromeda/` + Docker Hub `metisdao/dtl`, `metisdao/l2geth`. Bump both together | needs-review |
 | Mode | `OP_RETH_IMAGE`, `OP_NODE_IMAGE` | Shared Superchain. `op-node` v1.19.3+ required for Mode `--network` Karst gas configs | tag-only |
 | Monad | `MONAD_VERSION` | `category-labs/monad` + [upgrade instructions](https://docs.monad.xyz/node-ops/upgrade-instructions). APT pin | needs-review |
 | Morph | `GETH_IMAGE`, `NODE_IMAGE` | `morph-l2/go-ethereum` (`morph-v*` tags vs compose `2.2.x`), `morph-l2/morph` | tag-only |
 | Mova | `MOVA_VERSION` | Docker Hub `movachain/movan-syncnode`. Genesis sync stays on the creation tag (`v0.0.1`, commit `6f0cc05`) until a newer tag's release notes say it can sync from height 0. Not chain 61900 `mainnet-syncnode`. | needs-review |
-| Neo X | `GETH_VERSION` | `bane-labs/go-ethereum` | tag-only |
+| Neo X | `GETH_VERSION` | `bane-labs/go-ethereum`. v0.6 → v0.7 Undulation was needs-config (offline pebble + genesis); later series still need a notes check | tag-only |
 | opBNB | `OP_GETH_IMAGE_TAG`, `OP_NODE_IMAGE_TAG` | `bnb-chain/op-geth`, `bnb-chain/opbnb` | needs-review |
 | Optimism | `OP_RETH_IMAGE`, `OP_NODE_IMAGE`, `KONA_NODE_IMAGE` | Shared Superchain (`op-reth/v*`, `op-node/v*`, `kona-node/v*`). Kona is optional and not production-ready; do not auto-upgrade it with the op-node apply group. | tag-only (op-reth + op-node; kona needs-review) |
 | Pharos | `PHAROS_IMAGE` | `PharosNetwork/resources` + image tag `pharos_community_v*` | needs-review |

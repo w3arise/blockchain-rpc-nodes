@@ -53,7 +53,7 @@ Not every chain uses every file. Chain data is stored under `$HOME` on the host,
 | Katana              | `katana/`      | L2 (OP Stack / Agglayer CDK)        | conduit-op-reth + op-node                 | [README](katana/README.md)      |
 | Lens                | `lens/`        | L2 (ZK Stack)                       | external-node + postgres                  | [README](lens/README.md)        |
 | Linea               | `linea/`       | L2 (ZK)                             | Besu / Nethermind + Maru                  | [README](linea/README.md)       |
-| Lisk                | `lisk/`        | L2 (OP Stack)                       | op-reth + op-node                         | [README](lisk/README.md)        |
+| Lisk (historical)   | `lisk/`        | L2 (OP Stack, chain shut down)      | op-reth + op-node                         | [README](lisk/README.md)        |
 | Mantle              | `mantle/`      | L2 (OP Stack)                       | mantle-op-geth + mantle-op-node (hash-full) | [README](mantle/README.md)    |
 | Metis               | `metis/`       | L2 (Andromeda)                      | l1dtl + l2geth (hash-full)                | [README](metis/README.md)       |
 | Monad               | `monad/`       | L1                                  | monad-bft + monad-execution + monad-rpc   | [README](monad/README.md)       |
