@@ -17,7 +17,7 @@ services:
       - --execution.forwarding-target=${FORWARDING_TARGET}
       - --execution.rpc.gas-cap=${GAS_CAP}
       - --node.feed.input.url=${FEED_URL}
-      - --node.data-availability.rest-aggregator.urls=${REST_AGGREGATOR_URL}
+      - --node.da.anytrust.rest-aggregator.urls=${REST_AGGREGATOR_URL}
     logging:
       options:
         max-size: "10m"
