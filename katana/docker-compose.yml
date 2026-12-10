@@ -9,6 +9,7 @@ services:
       - --chain=/config/genesis.json
       - --datadir=/data
       - --rollup.sequencer=https://rpc.katana.network
+      - --rollup.block-time=1
       - --rollup.disable-tx-pool-gossip
       - --http
       - --http.addr=0.0.0.0
