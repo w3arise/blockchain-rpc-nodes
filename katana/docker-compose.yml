@@ -3,6 +3,7 @@ services:
     image: ${OP_RETH_IMAGE}
     container_name: katana-op-reth
     platform: linux/amd64
+    cpus: ${CPU_COUNT_LIMIT:-24}
     entrypoint: ["op-reth"]
     command:
       - node

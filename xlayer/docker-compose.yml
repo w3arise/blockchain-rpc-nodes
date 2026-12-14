@@ -6,6 +6,7 @@ services:
   op-geth:
     image: "${OP_GETH_IMAGE_TAG}"
     container_name: xlayer-mainnet-op-geth
+    cpus: ${CPU_COUNT_LIMIT:-24}
     entrypoint: geth
     ports:
       - "${RPC_BIND_ADDR:-127.0.0.1}:${HTTP_PORT}:8545"   # HTTP RPC
@@ -90,6 +91,7 @@ services:
     image: xlayer-cdk-erigon:${ERIGON_VERSION}
     container_name: xlayer-cdk-erigon
     restart: unless-stopped
+    cpus: ${CPU_COUNT_LIMIT:-24}
     mem_limit: ${MEM_LIMIT}
     stop_grace_period: 120s
     volumes:

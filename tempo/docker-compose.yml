@@ -3,6 +3,7 @@ services:
     image: ${TEMPO_IMAGE}
     container_name: tempo
     restart: unless-stopped
+    cpus: ${CPU_COUNT_LIMIT:-32}
     stop_grace_period: 120s
     env_file: .env
     entrypoint: ["tempo"]
