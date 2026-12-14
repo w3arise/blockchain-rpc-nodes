@@ -6,6 +6,7 @@ services:
   op-reth:
     image: "${OP_RETH_IMAGE_TAG}"
     container_name: xlayer-mainnet-op-reth
+    cpus: ${CPU_COUNT_LIMIT:-24}
     entrypoint: ["op-reth"]
     ports:
       - "${RPC_BIND_ADDR:-127.0.0.1}:${HTTP_PORT}:8545"   # HTTP RPC
