@@ -7,6 +7,7 @@ services:
     image: ${GNOSIS_RETH_IMAGE}
     container_name: gnosis-reth
     restart: unless-stopped
+    cpus: ${CPU_COUNT_LIMIT:-24}
     stop_grace_period: 120s
     env_file:
       - .env
