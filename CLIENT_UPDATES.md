@@ -63,7 +63,7 @@ Allowlist: [`scripts/config/auto-upgrade.yaml`](scripts/config/auto-upgrade.yaml
 | Fantom (FTM) | `SONIC_VERSION` | Legacy Opera. Live chain is `sonic/` | needs-review |
 | Gnosis Chain | `GNOSIS_RETH_IMAGE`, `LIGHTHOUSE_IMAGE` | `gnosischain/reth_gnosis`, `sigp/lighthouse` | tag-only |
 | Gravity | `GRAVITY_IMAGE` | `Galxe/gravity-sdk` stable `v*` (`ghcr.io/galxe/gravity_node`). Skip pre-releases and `*-testnet`. Not `paradigmxyz/reth`. | needs-review |
-| HashKey Chain | `OP_GETH_IMAGE`, `OP_NODE_IMAGE` | `HashKeyChain/fullnode-sync` README required `NODE_IMAGE` — **not** generic Superchain op-node | needs-review |
+| HashKey Chain | `OP_RETH_IMAGE`, `OP_NODE_IMAGE` | [HSKChain/fullnode-sync](https://github.com/HSKChain/fullnode-sync) and [Beryl upgrade](https://docs.hskchain.net/docs/Notices/Beryl-Upgrade) — images `public.ecr.aws/hskchain/op-reth` and `op-node` (`*-h20-derivation`). **Not** generic Superchain | needs-review |
 | Hedera | `MIRROR_NODE_VERSION`, `RELAY_VERSION` | `hiero-ledger/hiero-mirror-node`, `hiero-ledger/hiero-json-rpc-relay`. Run `hedera/check-upgrade.sh` when present | needs-review |
 | Hemi | `OP_GETH_IMAGE`, `OP_NODE_IMAGE`, `BSSD_IMAGE` | `hemilabs/hemi-node` `mainnet/docker-compose.yml` (SHA tags). `hemilabs/heminetwork` GitHub `v2` may not match compose | needs-review |
 | Hyperliquid | `HL_VISOR_URL`, `HL_VISOR_ASC_URL` in `env.template` (Docker build) | [hyperliquid-dex/node](https://github.com/hyperliquid-dex/node) + signed binaries at `binaries.hyperliquid.xyz/Mainnet/`. Rebuild image after URL change; visor auto-upgrades `hl-node` at runtime | needs-review |
@@ -104,7 +104,8 @@ Allowlist: [`scripts/config/auto-upgrade.yaml`](scripts/config/auto-upgrade.yaml
 
 - **Linea Besu** tags are `consensys/linea-besu-package:<semver>-<date>-<sha>`. Follow the getting-started compose pin (`2.0.0-…`), not Hub `2.2.0` until that compose moves. Start with `--profile=advanced-mainnet`.
 - **Worldchain** runs the `world-chain` client image (not stock `op-reth`); `op-node` stays the stock OP Labs image.
-- **HashKey / B²** freeze OP Labs tags in their own docs; bumping generic Superchain will desync from their genesis/rollup.
+- **HashKey** pins `public.ecr.aws/hskchain/op-reth` and `op-node` `*-h20-derivation` tags from HSKChain. Do not substitute OP Labs images. op-geth datadirs are not readable by op-reth.
+- **B²** freezes OP Labs tags in its own docs; bumping generic Superchain will desync from its genesis/rollup.
 - **Mantle** uses `mantlenetworkio/mantle-op-*` images. Auto-upgrade follows same-series `v*` git tags on `mantlenetworkio/op-geth` and `mantlenetworkio/mantle-v2` (`apply_group: mantle`); the networks compose file can lag those tags. A series jump stays manual. Upgrade mantle-op-geth before mantle-op-node; geth must be healthy before op-node starts.
 - **Celo** images are `celo-v*` on `us-west1-docker.pkg.dev/devopsre/celo-blockchain-public/`, not OP Labs.
 - **Gravity** is `ghcr.io/galxe/gravity_node` from `Galxe/gravity-sdk` stable tags. Hardfork times are compiled into that binary. Do not bump to `paradigmxyz/reth`.
