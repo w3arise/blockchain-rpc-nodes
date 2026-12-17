@@ -26,7 +26,7 @@ docker compose exec -w /data pharos ./ops health-check
 
 ## Snapshot
 
-Latest mainnet snapshot and checksum: [Pharos Network Snapshots](https://docs.pharos.xyz/node-and-validator-guide/pharos-network-snapshots).
+`env.template` pins the 2026-12-15 snapshot and keeps the 2026-07-01 archive commented beside it. Checksums: [Pharos Network Snapshots](https://docs.pharos.xyz/node-and-validator-guide/pharos-network-snapshots).
 
 ```bash
 cp env.template .env
