@@ -31,7 +31,7 @@ docker stop optimism-op-node          # or optimism-kona-node
 docker compose up -d
 ```
 
-Kona is not the production rollup client. [OP Labs](https://docs.optimism.io/node-operators/kona-node/run/docker) says production deployments should use op-node. The kona pin in `env.template` matches op-reth v2.8.x. It verifies L1 block hashes; op-node in this setup trusts the L1 RPC (`OP_NODE_L1_TRUST_RPC=true`).
+Kona is not the production rollup client. [OP Labs](https://docs.optimism.io/node-operators/kona-node/run/docker) says production deployments should use op-node. Kona verifies L1 block data and checks the unsafe block signer with `eth_getProof`, so its L1 RPC must serve proofs for recent blocks (on a Reth L1, raise `--rpc.eth-proof-window`). op-node in this setup trusts the L1 RPC (`OP_NODE_L1_TRUST_RPC=true`). Kona keeps saved peers in `$HOST_KONA_DATADIR/bootstore.json`.
 
 ## Snapshot
 

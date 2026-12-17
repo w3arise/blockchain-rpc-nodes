@@ -73,7 +73,7 @@ services:
 
   optimism-kona-node:
     profiles: ["kona"]
-    image: ${KONA_NODE_IMAGE:-us-docker.pkg.dev/oplabs-tools-artifacts/images/kona-node:v1.11.0}
+    image: ${KONA_NODE_IMAGE:-us-docker.pkg.dev/oplabs-tools-artifacts/images/kona-node:v1.14.0}
     container_name: optimism-kona-node
     entrypoint: ["kona-node"]
     command:
@@ -90,7 +90,7 @@ services:
       - --p2p.listen.udp=${KONA_P2P_PORT:-9223}
       - --p2p.advertise.ip=${EXT_IP}
       - --p2p.priv.path=/data/p2p-priv.txt
-      - --p2p.bootstore=/data
+      - --p2p.bootstore=/data/bootstore.json
       - --safedb.path=/data/safedb
     ports:
       - ${RPC_BIND_ADDR:-127.0.0.1}:${KONA_RPC_PORT:-8994}:9545
