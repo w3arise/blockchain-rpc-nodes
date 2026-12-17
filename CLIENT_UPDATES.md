@@ -102,7 +102,7 @@ Allowlist: [`scripts/config/auto-upgrade.yaml`](scripts/config/auto-upgrade.yaml
 
 ## Gotchas
 
-- **Linea Besu** tags are `consensys/linea-besu-package:<semver>-<date>-<sha>`. Follow the getting-started compose pin (`2.0.0-…`), not Hub `2.2.0` until that compose moves. Start with `--profile=advanced-mainnet`.
+- **Linea Besu** tags are `consensys/linea-besu-package:<semver>-<date>-<sha>`. Follow the getting-started compose pin (currently `3.0.0-…` Besu + matching Maru), not an older Hub tag. Start with `--profile=advanced-mainnet`.
 - **Worldchain** runs the `world-chain` client image (not stock `op-reth`); `op-node` stays the stock OP Labs image.
 - **HashKey** pins `public.ecr.aws/hskchain/op-reth` and `op-node` `*-h20-derivation` tags from HSKChain. Do not substitute OP Labs images. op-geth datadirs are not readable by op-reth.
 - **B²** freezes OP Labs tags in its own docs; bumping generic Superchain will desync from its genesis/rollup.

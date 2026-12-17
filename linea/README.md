@@ -13,7 +13,8 @@ Besu uses the image profile `--profile=advanced-mainnet` (`linea_estimateGas` / 
 
 ```bash
 ./configure.sh
-sudo chown -R 1000:1000 ~/besu-db    # first start only
+sudo chown -R 1000:1000 ~/besu-db ~/linea-maru-db    # first start / after non-root image migrate
+# optional: docker compose --profile init run --rm maru-init
 docker compose up -d
 ```
 
@@ -32,3 +33,7 @@ Bonsai + `SNAP`. `--bonsai-historical-block-limit` bounds **state** (default `50
 Besu+Maru use host networking. JSON-RPC `HTTP_PORT` / `WS_PORT` (defaults `38545` / `38546`). P2P `P2P_PORT` (`31303`, TCP+UDP). Engine API `8550` on localhost. Maru P2P `9000` TCP+UDP.
 
 Docs: [Run a Linea node](https://docs.linea.build/network/how-to/run-a-node) · [Linea Besu](https://docs.linea.build/network/how-to/run-a-node/linea-besu) · [getting-started compose](https://github.com/Consensys/linea-monorepo/blob/main/docs/getting-started/linea-mainnet/docker-compose.yml)
+
+## Upgrade
+
+Copy `BESU_IMAGE` / `MARU_IMAGE` (and related RPC caps) from `env.template` into `.env`. After non-root image bumps, ensure Besu and Maru datadirs are owned by UID **1000**, then recreate. Follow the getting-started compose pin and [Linea node docs](https://docs.linea.build/network/how-to/run-a-node).
