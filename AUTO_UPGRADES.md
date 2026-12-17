@@ -131,7 +131,7 @@ The weekly script only compares tags. A **manual** check-client-updates run is w
 For each pin that is behind latest:
 
 1. Open the GitHub compare (or the chain’s upgrade doc / official compose) from **pinned tag → latest**.
-2. Classify **pin-only** (image/binary only) vs **needs-config** (flags, genesis, snapshot wipe, migrations, paired bumps, “operator action required”).
+2. Classify **pin-only** (image/binary only) vs **needs-config** (flags, genesis, snapshot wipe, migrations, paired bumps with non-pin work, “operator action required”). A **major.minor series jump** can be **pin-only** when notes show an image/binary-only swap for this repo’s setups — crossing series alone does not force needs-config.
 3. If notes are missing or unclear → **needs-config**. Quote the bullets that decided it.
 
 Allowlisted + pin-only: merge the auto-PR (or open a human PR on a branch — never push the pin to `main`) and hosts can `apply-tag-only.sh` **after merge**. Allowlisted + needs-config: close or skip that PR; do not host-apply; pause the YAML row until a human upgrade lands as a PR.
@@ -152,8 +152,8 @@ A label the agent assigns **this bump** (pinned tag → latest), with quoted evi
 
 | Class | Means | Typical evidence | Then what (if the chain is allowlisted) |
 | --- | --- | --- | --- |
-| **pin-only** | Operators can swap the image/tag and restart. No new flags, genesis/waypoint, JWT, snapshot wipe, DB migration, or paired-client bump. | “Bugfix / hotfix”; Docker image bump; no “breaking”, “migration”, “re-bootstrap”, “new flag”. | Human merges the pin PR; hosts run `apply-tag-only.sh`. |
-| **needs-config** | This repo or the live node needs more than `APTOS_IMAGE=…`. | New/removed CLI flags, genesis/waypoint refresh, snapshot recovery, schema/Flyway, “operator action required”, op-reth+op-node together. | Do **not** merge the auto-PR; do **not** host-apply; pause or drop the YAML row until a human upgrade lands. |
+| **pin-only** | Operators can swap the image/tag and restart. No new flags, genesis/waypoint, JWT, snapshot wipe, DB migration, or paired-client bump that needs compose/env work. Includes a series jump when notes are image/binary-only. | “Bugfix / hotfix”; Docker image bump; no “breaking”, “migration”, “re-bootstrap”, “new flag”. | Human merges the pin PR; hosts run `apply-tag-only.sh`. |
+| **needs-config** | This repo or the live node needs more than `APTOS_IMAGE=…`. | New/removed CLI flags, genesis/waypoint refresh, snapshot recovery, schema/Flyway, “operator action required”, paired bump that needs more than pins. Crossing `major.minor` alone is not enough. | Do **not** merge the auto-PR as pin-only; open a dedicated change PR (flags/compose + pin) when implementable, or pause the YAML row until a human upgrade lands. |
 | **ambiguous** | Notes missing, empty, or unclear. | Compare 404, “see commit list”, no operator section. | Same as **needs-config** — never guess pin-only. |
 
 The diagram’s `Inferred class?` block is that table: **pin-only** vs **needs-config or ambiguous**. CI has already opened (or would open) a pin-only-looking PR; this step decides whether that PR is actually safe.
