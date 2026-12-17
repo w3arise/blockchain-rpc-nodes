@@ -54,7 +54,7 @@ services:
       - "${P2P_PORT}:${P2P_PORT}/udp"
       - "${RPC_BIND_ADDR:-127.0.0.1}:${HTTP_PORT}:${HTTP_PORT}"
       - "${RPC_BIND_ADDR:-127.0.0.1}:${WS_PORT}:${WS_PORT}"
-      - "${METRICS_BIND_ADDR}:${METRICS_PORT}:${METRICS_PORT}"
+      - "${METRICS_BIND_ADDR:-127.0.0.1}:${METRICS_PORT}:${METRICS_PORT}"
     logging:
       options:
         max-size: "10m"
