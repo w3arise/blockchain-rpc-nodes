@@ -106,6 +106,9 @@ pull_checkout() {
   #   UP_TO_DATE | NEED_REVIEW | DENY
   # Review material (log + diff) is printed before the status line on stdout.
   # The ask and merge stay in this process so stdin stays the operator TTY.
+  # 'set +e; exit 0': exit in a login shell runs ~/.bash_logout, where the
+  # stock clear_console fails silently without a tty; under set -e that turns
+  # exit 0 into exit 1.
   local out status local_rev remote_rev
   set +e
   out="$(
@@ -119,7 +122,7 @@ pull_checkout() {
       if [[ \"\${cur}\" != \"\${BRANCH}\" ]]; then
         echo \"DENY wrong branch: on \${cur}, need \${BRANCH}\" >&2
         echo DENY
-        exit 0
+        set +e; exit 0
       fi
       local_rev=\"\$(git rev-parse HEAD)\"
       remote_rev=\"\$(git rev-parse \"\${REMOTE}/\${BRANCH}\")\"
@@ -127,12 +130,12 @@ pull_checkout() {
         echo \"\${local_rev}\"
         echo \"\${remote_rev}\"
         echo UP_TO_DATE
-        exit 0
+        set +e; exit 0
       fi
       if ! git merge-base --is-ancestor \"\${local_rev}\" \"\${remote_rev}\"; then
         echo \"DENY HEAD \${local_rev:0:8} is not an ancestor of \${REMOTE}/\${BRANCH} \${remote_rev:0:8}\" >&2
         echo DENY
-        exit 0
+        set +e; exit 0
       fi
       echo \"\${local_rev}\"
       echo \"\${remote_rev}\"
