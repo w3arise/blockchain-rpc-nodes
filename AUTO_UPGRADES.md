@@ -138,6 +138,19 @@ For each pin that is behind latest:
 
 **Parallel notes reviewers:** for majors / series jumps (new `major.minor`, or a hardfork / migration / “operator action” release), spawn **one parallel notes reviewer (subagent) per release family** — shared upstream client release, not one agent per chain. Each returns class, quoted evidence, any concrete compose/env edits, and exact host upgrade commands when the bump is **needs-config** (or otherwise easy to mis-apply). Merge those verdicts before rewriting a series-jump pin PR or opening a dedicated change PR. Same-series patches can stay inline unless the notes look heavy. Detail: [check-client-updates skill](.cursor/skills/check-client-updates/SKILL.md) step 3.
 
+#### Release family, not stack
+
+A **release family** is one upstream release stream: the same repo and tag series, read through the same release notes. A **stack** (OP Stack, Nitro, ZK Stack, Cosmos SDK) is the architecture. One stack usually has several families: forks and vendor builds ship their own releases, often lag upstream, and can add their own migration steps. Group notes reviewers by the image a chain actually pins (its [Sources](CLIENT_UPDATES.md#sources) row), never by stack.
+
+| Stack | Separate release families (examples) |
+| --- | --- |
+| OP Stack | OP Labs `op-reth` / `op-node` (`ethereum-optimism/optimism`) · Conduit `conduit-op-reth` · Celo `celo-v*` images · HashKey `*-h20-derivation` · Mantle `mantle-op-*` · opBNB · XLayer · B² (frozen OP Labs tags from its own docs) · Worldchain `world-chain` |
+| Nitro | Mainline `OffchainLabs/nitro` · Orbit vendor tags (e.g. `apechain-v*`) |
+| ZK Stack EN | Abstract helm tag + digest · Lens compose (each pins its own `matterlabs/external-node` tag) |
+| Sidecars | EigenDA proxy (`Layr-Labs/eigenda`) is its own family, even when an OP Stack chain runs it |
+
+One chain can span several families. Katana, Ronin and Zircuit run Conduit op-reth **and** OP Labs op-node, so a Conduit jump goes to the Conduit reviewer and an op-node jump goes to the OP Labs reviewer. Two chains share a reviewer only when they pin the **same upstream release**.
+
 **PR body (host apply):** every upgrade PR — especially **needs-config** — should include a copy-pasteable **Host upgrade** section with exact shell commands (stop → which `.env` keys → backup/`chown`/migrate if needed → pull/up or `apply-tag-only.sh` → verify). Keep that in the PR description, not in `<chain>/README.md` (durable README only). Placeholders only; no operator IPs/hostnames.
 
 Allowlisted + pin-only: merge the auto-PR (or open a human PR on a branch — never push the pin to `main`) and hosts can `apply-tag-only.sh` **after merge**. Allowlisted + needs-config: close or skip that PR as pin-only; open a dedicated change PR (flags/compose + pin) when implementable in-repo, or pause the YAML row until a human upgrade lands.
