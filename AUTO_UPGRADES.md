@@ -134,7 +134,9 @@ For each pin that is behind latest:
 2. Classify **pin-only** (image/binary only) vs **needs-config** (flags, genesis, snapshot wipe, migrations, paired bumps with non-pin work, “operator action required”). A **major.minor series jump** can be **pin-only** when notes show an image/binary-only swap for this repo’s setups — crossing series alone does not force needs-config.
 3. If notes are missing or unclear → **needs-config**. Quote the bullets that decided it.
 
-Allowlisted + pin-only: merge the auto-PR (or open a human PR on a branch — never push the pin to `main`) and hosts can `apply-tag-only.sh` **after merge**. Allowlisted + needs-config: close or skip that PR; do not host-apply; pause the YAML row until a human upgrade lands as a PR.
+**Parallel notes reviewers:** for majors / series jumps (new `major.minor`, or a hardfork / migration / “operator action” release), spawn **one parallel notes reviewer (subagent) per release family** — shared upstream client release, not one agent per chain. Each returns class, quoted evidence, and any concrete compose/env edits. Merge those verdicts before rewriting a series-jump pin PR or opening a dedicated change PR. Same-series patches can stay inline unless the notes look heavy. Detail: [check-client-updates skill](.cursor/skills/check-client-updates/SKILL.md) step 3.
+
+Allowlisted + pin-only: merge the auto-PR (or open a human PR on a branch — never push the pin to `main`) and hosts can `apply-tag-only.sh` **after merge**. Allowlisted + needs-config: close or skip that PR as pin-only; open a dedicated change PR (flags/compose + pin) when implementable in-repo, or pause the YAML row until a human upgrade lands.
 
 This does not run in GitHub Actions v1. Trigger it in Cursor (“check client updates” / “check Aptos notes for the open pin PR”).
 
