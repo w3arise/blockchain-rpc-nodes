@@ -4,6 +4,14 @@ Conventions for adding and maintaining chain nodes in this repo (L1, L2, OP Stac
 
 This repository is **public**. Do not commit or write secrets, live `.env` values, JWT keys, credentialed RPC URLs, operator IPs/hostnames, or a living host-vs-pin table. Placeholders in `env.template` stay empty. Host evidence and audit canvases stay **local** (Cursor `canvases/`, gitignored `scripts/.client-audit-cache.json`) — see [CLIENT_UPDATES.md](CLIENT_UPDATES.md).
 
+**Strongly recommended before every `git push`:** run [gitleaks](https://github.com/gitleaks/gitleaks) on the commits you are about to send. Exit code `1` means leaks found — fix them before pushing. Example (range vs the default branch):
+
+```bash
+gitleaks detect --source . --log-opts="origin/main..HEAD" --redact --no-banner
+```
+
+Omit `--log-opts` to scan the whole history when needed. Gitleaks catches secrets; still review the same range for operator IPs, hostnames, and personal data (those are often not secret-shaped). Use a repo `.gitleaks.toml` when present.
+
 Nodes in this repo are meant to run on **Linux hosts**. Do not target macOS for deployment scripts.
 
 ## Client selection (historical receipts & logs)
