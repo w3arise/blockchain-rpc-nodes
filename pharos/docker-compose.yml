@@ -20,8 +20,8 @@ services:
       - ${RPC_BIND_ADDR:-127.0.0.1}:${P2P_PORT}:19000
     ulimits:
       nofile:
-        soft: 10000000
-        hard: 10000000
+        soft: 1048576
+        hard: 1048576
     healthcheck:
       test:
         [
