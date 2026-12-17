@@ -18,7 +18,7 @@ sudo chown -R 1000:1000 ~/besu-db ~/linea-maru-db    # first start / after non-r
 docker compose up -d
 ```
 
-Existing node: copy only `BESU_IMAGE`, `MARU_IMAGE`, `NETHERMIND_VERSION`, `GAS_CAP`, `RPC_MAX_ACTIVE_CONNECTIONS`, and `SNAPSYNC_TRANSACTION_INDEXING_ENABLED` from `env.template` into `.env`, then `docker compose up -d`. Do not recopy the whole template. Enabling SNAP tx indexing on an already-synced datadir does not backfill the historical hash index.
+Existing node: copy only `BESU_IMAGE`, `MARU_IMAGE`, `NETHERMIND_VERSION`, `GAS_CAP`, `RPC_MAX_ACTIVE_CONNECTIONS`, `SNAPSYNC_TRANSACTION_INDEXING_ENABLED`, and `DISCOVERY_MODE` from `env.template` into `.env`, then `docker compose up -d`. Do not recopy the whole template. Enabling SNAP tx indexing on an already-synced datadir does not backfill the historical hash index.
 
 ## Snapshot
 
@@ -31,6 +31,8 @@ Bonsai + `SNAP`. `--bonsai-historical-block-limit` bounds **state** (default `50
 ## Host ports
 
 Besu+Maru use host networking. JSON-RPC `HTTP_PORT` / `WS_PORT` (defaults `38545` / `38546`). P2P `P2P_PORT` (`31303`, TCP+UDP). Engine API `8550` on localhost. Maru P2P `9000` TCP+UDP.
+
+Linea publishes execution [bootnodes](https://docs.linea.build/network/how-to/run-a-node/bootnodes) as `enode://` (DiscV4) only. Compose sets `--discovery-mode=V4` so Besu 3.0 does not start DiscV5 with no `enr:` bootstrap. If Linea publishes `enr:` bootnodes, append them to `BOOTNODES` and set `DISCOVERY_MODE=BOTH`.
 
 Docs: [Run a Linea node](https://docs.linea.build/network/how-to/run-a-node) · [Linea Besu](https://docs.linea.build/network/how-to/run-a-node/linea-besu) · [getting-started compose](https://github.com/Consensys/linea-monorepo/blob/main/docs/getting-started/linea-mainnet/docker-compose.yml)
 

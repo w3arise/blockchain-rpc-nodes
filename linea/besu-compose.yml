@@ -35,6 +35,8 @@ services:
       - --p2p-interface=0.0.0.0
       - --p2p-port=${P2P_PORT}
       - --bootnodes=${BOOTNODES}
+      # Linea publishes enode:// bootnodes only; Besu 3.0 BOTH starts empty DiscV5 without enr:.
+      - --discovery-mode=${DISCOVERY_MODE:-V4}
       - --rpc-http-host=${HTTP_ADDR}
       - --rpc-http-port=${HTTP_PORT}
       - --rpc-ws-host=${WS_ADDR}
