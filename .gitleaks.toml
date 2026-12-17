@@ -1,0 +1,13 @@
+# Gitleaks config for this public repo.
+# Extends the built-in default rules; only listed exceptions are ignored.
+
+title = "blockchain-rpc-nodes"
+
+[extend]
+useDefault = true
+
+[allowlist]
+description = "Known-public Metis Andromeda l2geth block signer key in the committed template (not an operator secret)"
+paths = [
+  '''metis/config/l2geth\.env\.template''',
+]
