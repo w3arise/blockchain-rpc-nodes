@@ -4,6 +4,14 @@ Conventions for adding and maintaining chain nodes in this repo (L1, L2, OP Stac
 
 This repository is **public**. Do not commit or write secrets, live `.env` values, JWT keys, credentialed RPC URLs, operator IPs/hostnames, or a living host-vs-pin table. Placeholders in `env.template` stay empty. Host evidence and audit canvases stay **local** (Cursor `canvases/`, gitignored `scripts/.client-audit-cache.json`) — see [CLIENT_UPDATES.md](CLIENT_UPDATES.md).
 
+**Strongly recommended before every `git push`:** run [gitleaks](https://github.com/gitleaks/gitleaks) on the commits you are about to send. Exit code `1` means leaks found — fix them before pushing. Example (range vs the default branch):
+
+```bash
+gitleaks detect --source . --log-opts="origin/main..HEAD" --redact --no-banner
+```
+
+Omit `--log-opts` to scan the whole history when needed. Gitleaks catches secrets; still review the same range for operator IPs, hostnames, and personal data (those are often not secret-shaped). Use a repo `.gitleaks.toml` when present.
+
 Nodes in this repo are meant to run on **Linux hosts**. Do not target macOS for deployment scripts.
 
 ## Client selection (historical receipts & logs)
@@ -106,14 +114,16 @@ In `env.template` under `### Ports ###`:
 | `HTTP_PORT` | chain-specific | Host port mapped to the client’s in-container HTTP listen port. |
 | `WS_PORT` | chain-specific | Same for WebSocket, when the client exposes it. |
 
-Compose mapping — host side from env, container side **fixed** at the client default (e.g. `8545` / `8546`):
+Compose mapping — host side from env, container side **fixed** at the client default (e.g. `8545` / `8546`). Prefer a **fail-safe** compose default for published binds so an unset var does not open the port on all interfaces:
 
 ```yaml
 ports:
-  - ${RPC_BIND_ADDR}:${HTTP_PORT}:8545
-  - ${RPC_BIND_ADDR}:${WS_PORT}:8546
-  - ${METRICS_BIND_ADDR}:${METRICS_PORT}:6060
+  - ${RPC_BIND_ADDR:-127.0.0.1}:${HTTP_PORT}:8545
+  - ${RPC_BIND_ADDR:-127.0.0.1}:${WS_PORT}:8546
+  - ${METRICS_BIND_ADDR:-127.0.0.1}:${METRICS_PORT}:6060
 ```
+
+Same idea for other sensitive host publishes and for client listen flags that interpolate the bind (`--http.addr=${RPC_BIND_ADDR:-127.0.0.1}`). Do not fail-safe P2P ports to localhost — those must stay reachable. An explicit value in `.env` always overrides the compose fail-safe.
 
 Do not make both sides the same env var unless the client requires it.
 
@@ -315,8 +325,8 @@ Typical `env.template` ports block:
 
 ```yaml
 ports:
-  - ${RPC_BIND_ADDR}:${HTTP_PORT}:8545
-  - ${RPC_BIND_ADDR}:${WS_PORT}:8546
+  - ${RPC_BIND_ADDR:-127.0.0.1}:${HTTP_PORT}:8545
+  - ${RPC_BIND_ADDR:-127.0.0.1}:${WS_PORT}:8546
   - ${P2P_PORT}:${P2P_PORT}
   - ${P2P_PORT}:${P2P_PORT}/udp
 ```
@@ -338,7 +348,7 @@ Do not put discovery v5 on a separate port unless chain docs explicitly require 
 
 ```yaml
 ports:
-  - ${RPC_BIND_ADDR}:${OP_NODE_RPC_PORT}:${OP_NODE_RPC_PORT}
+  - ${RPC_BIND_ADDR:-127.0.0.1}:${OP_NODE_RPC_PORT}:${OP_NODE_RPC_PORT}
   - ${OP_NODE_P2P_PORT}:${OP_NODE_P2P_PORT}
   - ${OP_NODE_P2P_PORT}:${OP_NODE_P2P_PORT}/udp
 ```
@@ -618,7 +628,7 @@ Genesis in the datadir (`$HOME/op-reth-data/genesis.json`) is what op-reth reads
 
 ### op-reth historical RPC (`--rollup.historicalrpc`)
 
-op-reth has **no data** below the chain's migration boundary (`bedrockBlock` in the rollup/genesis config). With `--rollup.historicalrpc`, it forwards only **some** requests for older blocks to a legacy node. This is op-reth behavior ([`historical.rs`](https://github.com/ethereum-optimism/optimism/blob/develop/rust/op-reth/crates/rpc/src/historical.rs)), so it applies to every op-reth fork that uses it (e.g. celo-reth, Zircuit). Stock L1 reth has no such layer.
+op-reth has **no data** below the chain's migration boundary. Stock op-reth uses `bedrockBlock` in genesis. conduit-op-reth v2.3.0+ uses `--rollup.historicalrpc.block`, then genesis `config.conduit.migrationBlock`, then that Bedrock behavior. The cutoff block is served locally; blocks below it are forwarded. With `--rollup.historicalrpc`, it forwards only **some** requests for older blocks to a legacy node. This is op-reth behavior ([`historical.rs`](https://github.com/ethereum-optimism/optimism/blob/develop/rust/op-reth/crates/rpc/src/historical.rs)), so it applies to every op-reth fork that uses it (e.g. celo-reth, Zircuit). Stock L1 reth has no such layer.
 
 | Request | Forwarded below the boundary |
 | --- | --- |
@@ -627,7 +637,7 @@ op-reth has **no data** below the chain's migration boundary (`bedrockBlock` in 
 | `eth_getBlockReceipts`, `eth_getHeaderBy*`, `eth_getBlockTransactionCountBy*`, `eth_getTransactionByBlock*AndIndex` | Only on builds with [optimism#21955](https://github.com/ethereum-optimism/optimism/pull/21955). Older builds answer locally with `null` |
 | **`eth_getLogs`** (block range) | **Never.** It is answered locally and returns `[]` with no error |
 
-- `bedrockBlock` must be set to the real boundary. If it is `0` or missing, nothing is forwarded (see [`zircuit/README.md`](zircuit/README.md)).
+- On stock op-reth, `bedrockBlock` must be the real boundary. If it is `0` or missing, nothing is forwarded. conduit-op-reth v2.3.0+ can leave `bedrockBlock` at `0` and set the cutoff with `--rollup.historicalrpc.block` or `config.conduit.migrationBlock` (see [`zircuit/README.md`](zircuit/README.md)).
 - An empty `eth_getLogs` result does not mean "no events". Log indexers and backfills that read pre-boundary ranges through op-reth silently miss data. Send those ranges straight to the legacy node, or put a JSON-RPC-aware router in front that splits ranges at the boundary. A plain `proxy_pass` cannot do this.
 - op-geth keeps a **migrated** datadir that stores pre-boundary blocks and receipts locally and forwards only state calls, so `eth_getLogs` works there. op-reth cannot reuse that datadir.
 - Verify with one pre-boundary block: `eth_getBlockReceipts` and a single-block `eth_getLogs` against the legacy node and against op-reth. Results that are non-empty on the legacy node and `null` / `[]` on op-reth confirm the gap.
@@ -656,6 +666,14 @@ https://api.conduit.xyz/file/v1/optimism/forkTimestamps/<network-slug>
 ```
 
 Local copies drift quickly (missing fork timestamps). An outdated genesis causes subtle sync failures near fork boundaries.
+
+## Conduit OP Stack upstream sample
+
+[conduitxyz/conduit-optimism-external-node](https://github.com/conduitxyz/conduit-optimism-external-node) is Conduit’s sample for any Conduit OP Stack rollup (`make setup NETWORK=<network-slug>`). It is not a Zircuit guide, and this repo does not run that Makefile or `./data` layout. Our deployment stays `<chain>/docker-compose.yml`.
+
+When a **conduit-op-reth** node stalls, loses peers, fails a snapshot restore, or historical RPC stops matching the chain, diff our flags against that repo and [Run an OP Stack node](https://docs.conduit.xyz/chains/getting-started/run-a-node/op-stack-nodes). Check image tags, `OP_NODE_SYNCMODE`, static peer vs bootnodes, a trusted execution-layer peer in `config/reth.toml`, snapshot layout, and `--rollup.historicalrpc` / `--rollup.historicalrpc.block`. Do not replace our compose with theirs.
+
+Applies to chains pinned to `ghcr.io/conduitxyz/conduit-op-reth` (Katana, Ronin, Zircuit). Plume is Nitro. Tempo uses its own client. Bob and Mode pin OP Labs `op-reth`, so this sample is not their runtime.
 
 ## op-node persistence (SafeDB)
 
@@ -689,6 +707,7 @@ Head block unchanged for >1–2 hours while L1 origin advances:
 3. **Missing L1 env** — `OP_NODE_L1_ETH_RPC` / `OP_NODE_L1_BEACON` not loaded into container.
 4. **JWT mismatch** — Engine API auth failure (usually total failure, not partial stall).
 5. **Outdated fork overrides** — manual op-node fork flags out of sync with the network.
+6. **Conduit OP Stack drift** — for `conduit-op-reth` chains, compare peers, sync mode, snapshot, and historical RPC with [Conduit OP Stack upstream sample](#conduit-op-stack-upstream-sample).
 
 Diagnostic commands:
 
@@ -743,7 +762,7 @@ Apply every item that fits the chain type. Skip sections that do not apply (e.g.
 ### Conduit OP Stack (additional)
 
 17. Fetch bootnodes/static peers — [Conduit bootnodes (OP Stack)](#conduit-bootnodes-op-stack).
-18. Fetch genesis/rollup from Conduit API; verify before committing.
+18. Fetch genesis/rollup from Conduit API; verify before committing. On a later stall, diff against [Conduit OP Stack upstream sample](#conduit-op-stack-upstream-sample). Keep this repo’s compose.
 
 ### ZK Stack (external node, when applicable)
 

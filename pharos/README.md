@@ -16,9 +16,21 @@ RPC: `http://127.0.0.1:18100` · WS: `ws://127.0.0.1:18200`
 
 ## Upgrade
 
-Copy only the `PHAROS_IMAGE` line from `env.template` into `.env` (do not recopy the whole template). Re-run `./configure.sh` so `bin/VERSION` matches the new image, then `docker compose pull && docker compose up -d`. Official docs require the VERSION file to stay in sync with the image.
+1. Copy **only** the `PHAROS_IMAGE` line from `env.template` into `.env` (do not recopy the whole template).
+2. Refresh `bin/VERSION` so it matches the new image (official docs require this):
 
-The image copies `ops` into the datadir on start. Confirm SpecVersion after the container is up:
+```bash
+./configure.sh
+```
+
+3. Pull and recreate:
+
+```bash
+docker compose pull
+docker compose up -d
+```
+
+4. Confirm SpecVersion after the container is up (`ops` is copied into the datadir on start):
 
 ```bash
 docker compose exec -w /data pharos ./ops health-check
@@ -26,7 +38,7 @@ docker compose exec -w /data pharos ./ops health-check
 
 ## Snapshot
 
-Latest mainnet snapshot and checksum: [Pharos Network Snapshots](https://docs.pharos.xyz/node-and-validator-guide/pharos-network-snapshots).
+`env.template` pins the 2026-12-15 snapshot and keeps the 2026-07-01 archive commented beside it. Checksums: [Pharos Network Snapshots](https://docs.pharos.xyz/node-and-validator-guide/pharos-network-snapshots).
 
 ```bash
 cp env.template .env

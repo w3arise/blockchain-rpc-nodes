@@ -5,8 +5,11 @@ services:
     restart: unless-stopped
     user: "1000:1000"
     ports:
-      - "${RPC_BIND_ADDR}:${HTTP_PORT}:8547"
-      - "${RPC_BIND_ADDR}:${WS_PORT}:8548"
+      - "${RPC_BIND_ADDR:-127.0.0.1}:${HTTP_PORT}:8547"
+      - "${RPC_BIND_ADDR:-127.0.0.1}:${WS_PORT}:8548"
+    environment:
+      # Empty = no Go memory limit.
+      GOMEMLIMIT: ${GOMEMLIMIT:-}
     extra_hosts:
       - "host.docker.internal:host-gateway"
     volumes:
@@ -16,8 +19,7 @@ services:
     command:
       - --parent-chain.connection.url=${L1_ETH_URL}
       - --parent-chain.blob-client.beacon-url=${L1_ETH_BEACON_URL}
-      - --node.feed.input.url=${FEED_URL}
-      - --node.feed.input.url=${SECONDARY_FEED_URL}
+      - --node.feed.input.url=${FEED_URLS:?set FEED_URLS in .env (see env.template)}
       - --init.genesis-json-file=/config/robinhood-genesis.json
       - --chain.info-files=/config/robinhood-chain-info.json
       - --chain.id=${CHAIN_ID}
@@ -35,6 +37,11 @@ services:
       - --execution.caching.state-scheme=${STATE_SCHEME}
       - --execution.caching.state-history=${STATE_HISTORY}
       - --execution.caching.archive
+      # Empty in .env = Nitro v3.12 defaults (MB).
+      - --execution.caching.database-cache=${CACHE_DATABASE_MB:-2048}
+      - --execution.caching.snapshot-cache=${CACHE_SNAPSHOT_MB:-400}
+      - --execution.caching.trie-clean-cache=${CACHE_TRIE_CLEAN_MB:-600}
+      - --execution.caching.trie-dirty-cache=${CACHE_TRIE_DIRTY_MB:-1024}
       - --execution.rpc.tx-fee-cap=${TX_FEE_CAP}
       - --execution.rpc.gas-cap=${GAS_CAP}
     logging:

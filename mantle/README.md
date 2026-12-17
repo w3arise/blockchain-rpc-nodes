@@ -30,7 +30,7 @@ Pre-regenesis (v1) history is a separate `historyrpcdata-mainnet-chaindata` snap
 
 | Mode | Flags | Receipts / logs | State |
 | --- | --- | --- | --- |
-| **Hash full (this setup)** | `--syncmode=full` `--gcmode=full` `--txlookuplimit=0` | Full from v2 regenesis (block 61,171,946) | Recent only |
+| **Hash full (this setup)** | `--syncmode=full` `--gcmode=full` `--txlookuplimit=0` `--history.logs.disable` | Full from v2 regenesis (block 61,171,946); **no** filtermaps log index (`eth_getLogs` is unindexed / slow) | Recent only |
 | Hash archive | `--gcmode=archive` + archive snapshot | Full | Full (much heavier) |
 
 Do not flip `GC_MODE` on an existing datadir. Official execution P2P is unused (`--maxpeers=0`); the node follows the sequencer via Engine API.

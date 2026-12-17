@@ -26,6 +26,9 @@
     "holoceneTime": 1785306600,
     "isthmusTime": 1785306900,
     "jovianTime": 1785307200,
+    "pragueTime": 1785306900,
+    "h20Time": 1797231600,
+    "h20ActivationAdmin": "0xd76d187d9d142fccc4446fbb1f0851508c2e892b",
     "terminalTotalDifficulty": 0,
     "terminalTotalDifficultyPassed": true,
     "optimism": {

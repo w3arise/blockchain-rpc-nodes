@@ -9,7 +9,7 @@ Official deployment is **not Docker** — run these steps on an Ubuntu 24.04+ ba
 - 16-core CPU @ 4.5 GHz+, 32 GB+ RAM, HT/SMT disabled in BIOS
 - 2 TB dedicated NVMe for TrieDB + 500 GB for BFT/OS (PCIe Gen4 x4+)
 - Linux kernel ≥ 6.8.0.60 — current known-bad builds are in [full node installation](https://docs.monad.xyz/node-ops/full-node-installation)
-- Inbound P2P: **8000** and **8001** (TCP + UDP on 8000)
+- Inbound P2P: **8000** TCP and **8001** UDP (authenticated UDP only on 8001 from 0.17.0; no UDP bind on 8000)
 - RPC: **8080** (localhost by default)
 
 Cloud VMs are not officially supported. See [hardware requirements](https://docs.monad.xyz/node-ops/hardware-requirements).
@@ -62,8 +62,8 @@ Accepts a whole device (relabelled GPT with one `triedb` partition) or an existi
 
 ```bash
 ufw allow ssh
-ufw allow 8000 comment 'monad consensus P2P'
-ufw allow 8001 comment 'monad authenticated UDP'
+ufw allow 8000/tcp comment 'monad consensus P2P TCP'
+ufw allow 8001/udp comment 'monad authenticated UDP'
 ufw enable
 
 # Drop undersized UDP on consensus P2P (spam hardening; see Monad full-node install docs)
@@ -105,13 +105,16 @@ Re-run `./configure.sh` after a public IP change, then `./sign-name-record.sh` (
 
 ## Upgrade
 
-`install-package.sh` installs exactly `MONAD_VERSION` and `apt-mark hold`s the package, so `apt upgrade` cannot move it. Read that release’s [upgrade instructions](https://docs.monad.xyz/node-ops/upgrade-instructions) before changing a live node.
+`install-package.sh` installs exact `MONAD_VERSION` and `MONAD_SERVICES_VERSION` and holds both packages. Read that release’s [upgrade instructions](https://docs.monad.xyz/node-ops/upgrade-instructions) before changing a live node. Re-run `./configure.sh` when `node.toml` keys change (it strips removed keys such as `deterministic_raptorcast_rollout`).
 
 ```bash
 systemctl stop monad-bft monad-execution monad-rpc
-# set MONAD_VERSION in .env
+# copy MONAD_VERSION and MONAD_SERVICES_VERSION from env.template into .env
+./configure.sh   # refresh node.toml; safe on a live datadir
 ./install-package.sh
+# ensure UDP 8001 is open; remove peers.toml if notes say the new revision cannot be read by the old binary
 systemctl start monad-bft monad-execution monad-rpc
+dpkg-query -W monad monad-services
 monad-rpc -V
 ```
 
@@ -131,8 +134,8 @@ All long-running daemons run as the **`monad`** user via **systemd** on the host
 | --- | --- | --- | --- | --- |
 | 8080 | TCP | localhost by default (`127.0.0.1`) | `monad-rpc` | JSON-RPC (and WS where enabled). Bind is package/default; use a firewall or `systemctl edit monad-rpc` if you expose it beyond localhost. |
 | 9143 | TCP | package default `0.0.0.0` | `monad-bft` metrics | Prometheus scrape. **Firewall this** — do not leave it reachable from the internet. |
-| 8000 | TCP + UDP | public (firewall) | `monad-bft` | Consensus P2P — peer discovery, raptorcast, blocksync. Must be reachable from the internet on a public full node. |
-| 8001 | UDP | public (firewall) | `monad-bft` | Authenticated UDP for peer discovery (`authenticated_bind_address_port` in `node.toml`). |
+| 8000 | TCP | public (firewall) | `monad-bft` | Consensus P2P TCP — peer discovery, blocksync. Must be reachable from the internet on a public full node. |
+| 8001 | UDP | public (firewall) | `monad-bft` | Authenticated UDP / raptorcast (`authenticated_bind_address_port` in `node.toml`). Required from 0.17.0. |
 
 Inbound **SSH** is separate (e.g. `ufw allow ssh`). Engine/internal IPC between `monad-bft`, `monad-execution`, and `monad-rpc` stays on the host and is not listed here.
 

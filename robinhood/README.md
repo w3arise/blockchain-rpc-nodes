@@ -8,13 +8,17 @@ The `nitro-node` image runs as **`user` (UID 1000, GID 1000)**. Datadir inside t
 
 `eth_sendRawTransaction` is forwarded to the Robinhood sequencer (`FORWARDING_TARGET` in `.env`). Reads are served locally from the archive datadir.
 
-Sequencer feeds: set `FEED_URL` and `SECONDARY_FEED_URL` (delayed backup). Compose passes both as `--node.feed.input.url` so the node runs dual-primary feeds and deduplicates by sequence number ([docs](https://docs.robinhood.com/chain/run-a-full-node/#recommended-run-both-feeds-simultaneously)).
+Sequencer feeds: `FEED_URLS` is a comma-separated list (no spaces) passed to `--node.feed.input.url`. The node reads every feed at once and deduplicates by sequence number; the default is the main feed plus the delayed backup feed. On an existing `.env`, replace `FEED_URL` / `SECONDARY_FEED_URL` with `FEED_URLS` before recreating the node: compose refuses to start without it ([docs](https://docs.robinhood.com/chain/run-a-full-node/#recommended-run-both-feeds-simultaneously)).
 
 ## State retention
 
 PathDB archive: `STATE_SCHEME=path`, `STATE_HISTORY=0`, plus `--execution.caching.archive` in compose.
 
 **Do not set `STATE_HISTORY` to a non-zero value** on an existing archive datadir or after restoring an archive snapshot — Nitro prunes history immediately. For pruned full-node behavior (~24h retention), set `STATE_HISTORY=345600` and remove `--execution.caching.archive` only on a fresh sync or when you accept the prune. See [AGENTS.md](../AGENTS.md#arbitrum-nitro-pathdb--pbss).
+
+## Memory (optional)
+
+Cache sizes (`CACHE_*_MB`) and `GOMEMLIMIT` are empty in `env.template`, so the node runs with Nitro's defaults (about 4 GB of caches, no Go memory limit). On a host with spare RAM, larger caches speed up state reads for RPC; `GOMEMLIMIT` makes Go free memory before the host runs out. Recreate the node after changing them.
 
 ## Start
 
@@ -27,6 +31,18 @@ docker compose up -d
 ```
 
 Same-series Nitro patches are **tag-only**: `./scripts/apply-tag-only.sh robinhood`
+
+## Feed relay (optional)
+
+`docker-compose.relay.yml` runs the Nitro `relay` binary: it reads `FEED_RELAY_INPUT_URL` and re-serves the feed on `FEED_RELAY_BIND_ADDR:FEED_RELAY_PORT` (host network, default `127.0.0.1:9642`).
+
+```bash
+docker compose -f docker-compose.relay.yml up -d
+```
+
+On an existing `.env`, first copy the `FEED_RELAY_*` keys from `env.template`. To feed the node from the relay, set `FEED_URLS=ws://127.0.0.1:9642` in `.env` (or add it to the list) and recreate the node.
+
+Same-series relay patches are **tag-only** and apply apart from the node: `./scripts/apply-tag-only.sh robinhood-feed-relay`. A `COMPOSE_PROJECT_NAME` in `.env` also renames the relay project (it overrides `name:`), so compose then reports the other file's containers as orphans; never pass `--remove-orphans` in that case.
 
 ## Snapshot
 

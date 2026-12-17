@@ -8,28 +8,29 @@ Lookup rules for *where* to find upstream versions stay in [CLIENT_UPDATES.md](C
 
 | Chain | Git pin | Upgrade class | Allowlist (`auto-upgrade.yaml`) | Host apply |
 | --- | --- | --- | --- | --- |
-| Aptos | `aptos-node-v1.48.7-hotfix` | tag-only | **yes** — same-series `v1.48.*` | `./scripts/apply-tag-only.sh aptos` |
-| Arbitrum | `nitro-node:v3.11.3-beb2108` | tag-only | **yes** — same-series `v3.11.*` (docker tag from the GitHub release body, not the bare git tag) | `./scripts/apply-tag-only.sh arbitrum` |
+| Aptos | `aptos-node-v1.50.1` | tag-only | **yes** — same-series `v1.50.*` | `./scripts/apply-tag-only.sh aptos` |
+| Arbitrum | `nitro-node:v3.12.*` | tag-only | **yes** — same-series `v3.12.*` (docker tag from the GitHub release body, not the bare git tag) | `./scripts/apply-tag-only.sh arbitrum` |
 | Berachain | `bera-reth:v1.4.4` | tag-only | **yes** — same-series `v1.4.*`. beacon-kit stays `needs-review` | `./scripts/apply-tag-only.sh berachain` |
 | Celo | op-reth `celo-v1.0.*` | tag-only | **yes** — `celo-op-reth` only; op-node + EigenDA manual | `./scripts/apply-tag-only.sh celo` |
 | Bob | OP Labs `op-reth` + `op-node` | tag-only | **yes** — same-series Superchain tags (`apply_group: bob`) | `./scripts/apply-tag-only.sh bob` |
-| Core | `GETH_VERSION=v1.0.26` | tag-only | **yes** — same-series `v1.0.*`; host apply **builds** the local image | `./scripts/apply-tag-only.sh core` |
+| Core | `GETH_VERSION=v1.0.27` | tag-only | **yes** — same-series `v1.0.*`; host apply **builds** the local image | `./scripts/apply-tag-only.sh core` |
 | Gnosis Chain | `reth_gnosis` + `lighthouse` | tag-only | **yes** — same-series (`apply_group: gnosis`) | `./scripts/apply-tag-only.sh gnosis` |
 | Katana | `conduit-op-reth` + OP Labs `op-node` | tag-only | **yes** — same-series (`apply_group: katana`) | `./scripts/apply-tag-only.sh katana` |
-| Lisk | OP Labs `op-reth` + `op-node` | tag-only | **yes** — same-series Superchain tags (`apply_group: lisk`) | `./scripts/apply-tag-only.sh lisk` |
+| Lisk | OP Labs `op-reth` + `op-node` | historical (chain shut down) | **no** — `lisk/` kept for archive only | — |
 | Mantle | `mantle-op-geth` + `mantle-op-node` `v1.6.*` | tag-only | **yes** — same-series `v1.6.*` (`apply_group: mantle`). Git tags, not the networks compose pin | `./scripts/apply-tag-only.sh mantle` |
 | Mode | OP Labs `op-reth` + `op-node` | tag-only | **yes** — same-series Superchain tags (`apply_group: mode`) | `./scripts/apply-tag-only.sh mode` |
 | Morph | geth `2.2.*` + node `0.6.*` | tag-only | **yes** — paired `apply_group: morph` (post–L1 cutover series) | `./scripts/apply-tag-only.sh morph` |
 | Neo X | `GETH_VERSION=v0.6.2` | tag-only | **yes** — same-series `v0.6.*`; host apply **builds** the local image | `./scripts/apply-tag-only.sh neox` |
 | Optimism | OP Labs `op-reth` + `op-node` | tag-only | **yes** — same-series Superchain tags (`apply_group: optimism`) | `./scripts/apply-tag-only.sh optimism` |
-| Plume | `nitro-node:v3.11.4-*-validator` | tag-only | **yes** — same-series `v3.11.*-validator` (release body) | `./scripts/apply-tag-only.sh plume` |
-| Robinhood | `nitro-node:v3.11.3-beb2108` | tag-only | **yes** — same-series `v3.11.*` (release body, like Arbitrum) | `./scripts/apply-tag-only.sh robinhood` |
+| Plume | `nitro-node:v3.12.*` | tag-only | **yes** — same-series `v3.12.*` (release body, like Arbitrum) | `./scripts/apply-tag-only.sh plume` |
+| Robinhood | `nitro-node:v3.12.*` | tag-only | **yes** — same-series `v3.12.*` (release body, like Arbitrum) | `./scripts/apply-tag-only.sh robinhood` |
+| Robinhood feed relay | `FEED_RELAY_IMAGE=nitro-node:v3.12.*` | tag-only | **yes** — same-series `v3.12.*` (release body, like Arbitrum). Own target and compose file, no `apply_group` with the node | `./scripts/apply-tag-only.sh robinhood-feed-relay` |
 | Ronin | `conduit-op-reth` + OP Labs `op-node` | tag-only | **yes** — same-series (`apply_group: ronin`). EigenDA stays `needs-review` | `./scripts/apply-tag-only.sh ronin` |
-| Sei | `SEID_VERSION=v6.6.3` | tag-only | **yes** — same-series `v6.6.*` | `./scripts/apply-tag-only.sh sei` |
+| Sei | `SEID_VERSION=v6.8.0` | tag-only | **yes** — same-series `v6.8.*` | `./scripts/apply-tag-only.sh sei` |
 | Sonic | `SONIC_VERSION=v2.2.*` | tag-only | **yes** — same-series; host apply **builds** the local image | `./scripts/apply-tag-only.sh sonic` |
-| Tempo | `tempo:1.16.0` | tag-only | **yes** — same-series `1.16.*` (git tag `v*` → GHCR tag without `v`) | `./scripts/apply-tag-only.sh tempo` |
+| Tempo | `tempo:1.19.*` | tag-only | **yes** — same-series `1.19.*` (git tag `tempo/v*` → GHCR tag without `tempo/v`) | `./scripts/apply-tag-only.sh tempo` |
 | Unichain | OP Labs `op-reth` + `op-node` | tag-only | **yes** — same-series Superchain tags (`apply_group: unichain`) | `./scripts/apply-tag-only.sh unichain` |
-| Worldchain | OP Labs `op-reth` + `op-node` | tag-only | **yes** — stock Superchain series (`apply_group: worldchain`) | `./scripts/apply-tag-only.sh worldchain` |
+| Worldchain | OP Labs `op-node` only (`world-chain` execution image is bumped by hand) | tag-only | **op-node only** (`apply_group: worldchain`) | `./scripts/apply-tag-only.sh worldchain` |
 | Zircuit | `conduit-op-reth` + OP Labs `op-node` | tag-only | **yes** — same-series (`apply_group: zircuit`) | `./scripts/apply-tag-only.sh zircuit` |
 | Abstract | stays `needs-review` | never auto across EN majors (`v29`→`v31` needs snapshot wipe) | no | `<chain>/README.md` |
 | Linea feecap / other config | not a client pin | out of this workflow | no | — |
@@ -54,10 +55,10 @@ flowchart LR
 
 | Layer | What it does | What it does not do |
 | --- | --- | --- |
-| **Git** | Detect a newer same-series tag, write the pin, open a PR | Merge, restart nodes, rewrite compose |
+| **Git** | Detect a newer same-series and/or forward series-jump tag, write the pin, open up to two PRs | Merge, restart nodes, rewrite compose |
 | **Host** | After merge: copy that pin into existing `.env`, pull the image, recreate the container | Bump git, change secrets or L1 URLs |
 
-v1 does **not** auto-merge. Merge (and host apply) should follow a [release-notes check](#agent-release-notes-check) that the bump is still pin-only.
+v1 does **not** auto-merge. Merge (and host apply) should follow a [release-notes check](#agent-release-notes-check) that the bump is still pin-only. Series-jump PRs especially need that check (and often `AUTO_APPLY_HOLD=1` until a halt height / datadir backup).
 
 ## What “tag-only” means
 
@@ -65,21 +66,23 @@ A bump is tag-only when all of these hold:
 
 - The only repo edits are the pin in `env.template` (and the matching version URL in [CHAIN_LINKS.md](CHAIN_LINKS.md) if it names that tag).
 - Compose flags, genesis/waypoint, JWT, and datadir layout stay the same.
-- The new tag is still on the **currently pinned major.minor series**.
+- For the **same-series** PR: the new tag is still on the **currently pinned major.minor series**.
+- For the **series-jump** PR: the new tag is a forward `major.minor` with the same lead text (gated by `allow_series_jump`). Still pin-line-only in git; compose/datadir safety is the notes check, not CI.
 
 **Who decides that compose/genesis would not change for a given tag?**
 
-- **Series allowlist** ([`scripts/config/auto-upgrade.yaml`](scripts/config/auto-upgrade.yaml)) — a human, once: “patches on this major.minor are *usually* image-only.” CI uses only this plus same-series + fail-closed. It never reads notes.
+- **Series allowlist** ([`scripts/config/auto-upgrade.yaml`](scripts/config/auto-upgrade.yaml)) — a human, once: “patches on this major.minor are *usually* image-only,” and optionally `allow_series_jump` for proposing/applying forward series bumps. CI uses the allowlist + tag filters + fail-closed. It never reads notes.
 - **Per bump** — a **manual agent check** (check-client-updates skill): fetch release notes / git compare from the pinned tag to latest, and infer **pin-only** vs **needs-config**. That is what answers “would anything besides the pin change?” for *this* release. Ambiguous notes → needs-config.
 
-Weekly CI can still open a pin PR for allowlisted series. Merge (or a host apply) should wait until that notes check says pin-only — or a human has read the notes themselves.
+Weekly CI can open up to two pin PRs for allowlisted rows. Merge (or a host apply) should wait until that notes check says pin-only — or a human has read the notes themselves.
 
 What *is* automated vs inferred:
 
 | Check | Who | What it actually proves |
 | --- | --- | --- |
 | Allowlist row in [`scripts/config/auto-upgrade.yaml`](scripts/config/auto-upgrade.yaml) | Human (once per chain/series) | “Patch tags on this series are *expected* to be image-only.” |
-| Same major.minor as the current pin | [`scripts/check-auto-upgrades.sh`](scripts/check-auto-upgrades.sh) | Not a series jump (`1.48`→`1.49` never auto). |
+| Same major.minor as the current pin | [`scripts/check-auto-upgrades.sh`](scripts/check-auto-upgrades.sh) (default) | Same-series PR only (`auto-upgrade/tag-only`). |
+| Newer major.minor, same lead | Same script with `--series-jump` | Series-jump PR only when `allow_series_jump: true` (`auto-upgrade/series-jump`). |
 | Fail closed after `--write` | Same script | **Our write** only touched the pin line + CHAIN_LINKS URL. It does not inspect upstream. |
 | Release notes pin → latest | Agent (manual check-client-updates) | **This** bump is pin-only or needs-config, with quoted evidence. |
 | Merge the PR | Human | Confirms the agent (or their own reading). If needs-config, close the auto-PR and pause the YAML row. |
@@ -89,7 +92,9 @@ flowchart TD
   newTag[New upstream tag]
   listed{Chain in auto-upgrade.yaml?}
   series{Same major.minor as the current pin?}
-  write[Script writes pin plus CHAIN_LINKS URL]
+  jumpOk{allow_series_jump and newer series?}
+  writeSame[Write same-series pin PR]
+  writeJump[Write series-jump pin PR]
   closed{git diff only those allowed paths?}
   pr[Open PR]
   agent[Manual agent: read release notes pin to latest]
@@ -102,8 +107,10 @@ flowchart TD
   newTag --> listed
   listed -->|no| review
   listed -->|yes| series
-  series -->|no: 1.48 to 1.49, v29 to v31, Nitro 3.7 to 3.11| review
-  series -->|yes| write --> closed
+  series -->|yes| writeSame --> closed
+  series -->|no| jumpOk
+  jumpOk -->|yes| writeJump --> closed
+  jumpOk -->|no| review
   closed -->|unexpected files| abort
   closed -->|yes| pr --> agent
   agent --> class
@@ -113,10 +120,10 @@ flowchart TD
 
 Examples:
 
-- Aptos `aptos-node-v1.48.5-hotfix` → `v1.48.7-hotfix` — tag-only (allowlisted).
-- Aptos `v1.48` → `v1.49` — human bump onto the new series first; then auto can follow `v1.49.*`.
-- Abstract `v29` → `v31` — never auto (snapshot wipe).
-- Arbitrum Nitro series jumps (e.g. `3.11` → `3.12`) — needs-review until a human bumps the pin; then auto follows **that** series’ patches only. Cold-copy the datadir only when Offchain Labs notes/docs say one-way / cannot downgrade (not on every series jump).
+- Aptos `v1.50.1` → `v1.50.3` — same-series PR (`auto-upgrade/tag-only`).
+- Aptos `v1.50.1` → `v1.51.0` — series-jump PR (`auto-upgrade/series-jump`) when `allow_series_jump` is set; merge only after notes check. Both PRs can be open at once; pick one per chain (or merge same-series first and let the next weekly run refresh the jump).
+- Abstract `v29` → `v31` — never auto (not allowlisted; snapshot wipe).
+- Arbitrum Nitro series jumps (e.g. `3.11` → `3.12`) — CI may open a series-jump PR; treat as needs-review until notes say pin-only. Cold-copy the datadir only when Offchain Labs notes/docs say one-way / cannot downgrade.
 
 ## Agent release-notes check
 
@@ -125,10 +132,14 @@ The weekly script only compares tags. A **manual** check-client-updates run is w
 For each pin that is behind latest:
 
 1. Open the GitHub compare (or the chain’s upgrade doc / official compose) from **pinned tag → latest**.
-2. Classify **pin-only** (image/binary only) vs **needs-config** (flags, genesis, snapshot wipe, migrations, paired bumps, “operator action required”).
+2. Classify **pin-only** (image/binary only) vs **needs-config** (flags, genesis, snapshot wipe, migrations, paired bumps with non-pin work, “operator action required”). A **major.minor series jump** can be **pin-only** when notes show an image/binary-only swap for this repo’s setups — crossing series alone does not force needs-config.
 3. If notes are missing or unclear → **needs-config**. Quote the bullets that decided it.
 
-Allowlisted + pin-only: merge the auto-PR (or open a human PR on a branch — never push the pin to `main`) and hosts can `apply-tag-only.sh` **after merge**. Allowlisted + needs-config: close or skip that PR; do not host-apply; pause the YAML row until a human upgrade lands as a PR.
+**Parallel notes reviewers:** for majors / series jumps (new `major.minor`, or a hardfork / migration / “operator action” release), spawn **one parallel notes reviewer (subagent) per release family** — shared upstream client release, not one agent per chain. Each returns class, quoted evidence, any concrete compose/env edits, and exact host upgrade commands when the bump is **needs-config** (or otherwise easy to mis-apply). Merge those verdicts before rewriting a series-jump pin PR or opening a dedicated change PR. Same-series patches can stay inline unless the notes look heavy. Detail: [check-client-updates skill](.cursor/skills/check-client-updates/SKILL.md) step 3.
+
+**PR body (host apply):** every upgrade PR — especially **needs-config** — should include a copy-pasteable **Host upgrade** section with exact shell commands (stop → which `.env` keys → backup/`chown`/migrate if needed → pull/up or `apply-tag-only.sh` → verify). Keep that in the PR description, not in `<chain>/README.md` (durable README only). Placeholders only; no operator IPs/hostnames.
+
+Allowlisted + pin-only: merge the auto-PR (or open a human PR on a branch — never push the pin to `main`) and hosts can `apply-tag-only.sh` **after merge**. Allowlisted + needs-config: close or skip that PR as pin-only; open a dedicated change PR (flags/compose + pin) when implementable in-repo, or pause the YAML row until a human upgrade lands.
 
 This does not run in GitHub Actions v1. Trigger it in Cursor (“check client updates” / “check Aptos notes for the open pin PR”).
 
@@ -146,8 +157,8 @@ A label the agent assigns **this bump** (pinned tag → latest), with quoted evi
 
 | Class | Means | Typical evidence | Then what (if the chain is allowlisted) |
 | --- | --- | --- | --- |
-| **pin-only** | Operators can swap the image/tag and restart. No new flags, genesis/waypoint, JWT, snapshot wipe, DB migration, or paired-client bump. | “Bugfix / hotfix”; Docker image bump; no “breaking”, “migration”, “re-bootstrap”, “new flag”. | Human merges the pin PR; hosts run `apply-tag-only.sh`. |
-| **needs-config** | This repo or the live node needs more than `APTOS_IMAGE=…`. | New/removed CLI flags, genesis/waypoint refresh, snapshot recovery, schema/Flyway, “operator action required”, op-reth+op-node together. | Do **not** merge the auto-PR; do **not** host-apply; pause or drop the YAML row until a human upgrade lands. |
+| **pin-only** | Operators can swap the image/tag and restart. No new flags, genesis/waypoint, JWT, snapshot wipe, DB migration, or paired-client bump that needs compose/env work. Includes a series jump when notes are image/binary-only. | “Bugfix / hotfix”; Docker image bump; no “breaking”, “migration”, “re-bootstrap”, “new flag”. | Human merges the pin PR; hosts run `apply-tag-only.sh`. |
+| **needs-config** | This repo or the live node needs more than `APTOS_IMAGE=…`. | New/removed CLI flags, genesis/waypoint refresh, snapshot recovery, schema/Flyway, “operator action required”, paired bump that needs more than pins. Crossing `major.minor` alone is not enough. | Do **not** merge the auto-PR as pin-only; open a dedicated change PR (flags/compose + pin) when implementable, with **exact host upgrade commands in the PR body**, or pause the YAML row until a human upgrade lands. |
 | **ambiguous** | Notes missing, empty, or unclear. | Compare 404, “see commit list”, no operator section. | Same as **needs-config** — never guess pin-only. |
 
 The diagram’s `Inferred class?` block is that table: **pin-only** vs **needs-config or ambiguous**. CI has already opened (or would open) a pin-only-looking PR; this step decides whether that PR is actually safe.
@@ -196,32 +207,38 @@ Machine-readable source of truth: [`scripts/config/auto-upgrade.yaml`](scripts/c
 - `tag-only` — also a YAML row; CI may open a pin PR. Host apply after a [notes check](#agent-release-notes-check) says pin-only.
 - `needs-review` — agent playbook only; do not bump until a human picks.
 
-Adding a chain is one YAML object (id, pin file/var, image prefix, GitHub repo, tag prefix, compose dir, optional health URL, optional `image_tag_from: release_body` when the docker tag is not the git tag, optional `strip_git_prefix` when git tags include a component prefix, optional `apply_group` when two pins share a compose dir, optional `allow_series_jump: true` when host apply may cross major.minor). Auto only follows tags that share major.minor with **whatever is currently pinned**. `allow_series_jump` does not change that; it only lets a merged series jump pass host `validate-pin`.
+Adding a chain is one YAML object (id, pin file/var, image prefix, GitHub repo, tag prefix, compose dir, optional health URL, optional `image_tag_from: release_body` when the docker tag is not the git tag, optional `strip_git_prefix` when git tags include a component prefix, optional `apply_group` when two pins share a compose dir, optional `compose_file` when the pin's service lives in another compose file in that dir (a plain `.yml`/`.yaml` name, default `docker-compose.yml`, the same for every row of an `apply_group`), optional `allow_series_jump: true` when CI may open a series-jump PR and host apply may cross major.minor). Default CI follows tags that share major.minor with **whatever is currently pinned**. With `allow_series_jump`, a second CI job also proposes the latest stable tag on a newer `major.minor` (same lead text).
 
-v1 allowlist: **Aptos**, **Arbitrum**, **Robinhood**, Superchain OP Stack (**Bob**, **Lisk**, **Mode**, **Optimism**, **Unichain**, **Worldchain**), Conduit (**Katana**, **Plume**, **Ronin**, **Zircuit**), plus **Berachain** (bera-reth only), **Core**, **Gnosis Chain** (reth_gnosis + lighthouse), **Mantle** (mantle-op-geth + mantle-op-node), **Neo X**, **Sei**, and **Tempo**. OP Stack rows are one pin each (`*-op-reth` / `*-op-node`) with a shared `apply_group` so hosts run `./scripts/apply-tag-only.sh katana` once. OP Labs git tags are `op-reth/v*` / `op-node/v*`; `strip_git_prefix` maps those to docker tags `v*`. Tempo strips the git `v` (`v1.16.0` → GHCR `1.16.0`). Conduit execution uses `conduitxyz/conduit-op-reth` tags `v*`. Plume is Nitro `image_tag_from: release_body` with `image_tag_suffix: -validator`. Core and Neo X set `compose_build: true` (version-only `GETH_VERSION`; apply rebuilds the local image). Auto only follows tags that share major.minor with **whatever is currently pinned**.
+v1 allowlist: **Aptos**, **Arbitrum**, **Robinhood** (node and the optional feed relay), Superchain OP Stack (**Bob**, **Mode**, **Optimism**, **Unichain**, **Worldchain**), Conduit (**Katana**, **Plume**, **Ronin**, **Zircuit**), plus **Berachain** (bera-reth only), **Core**, **Gnosis Chain** (reth_gnosis + lighthouse), **Mantle** (mantle-op-geth + mantle-op-node), **Neo X**, **Sei**, and **Tempo**. (**Lisk** is historical / not allowlisted.) OP Stack rows are one pin each (`*-op-reth` / `*-op-node`) with a shared `apply_group` so hosts run `./scripts/apply-tag-only.sh katana` once. OP Labs git tags are `op-reth/v*` / `op-node/v*`; `strip_git_prefix` maps those to docker tags `v*`. Tempo strips the git `tempo/v` (`tempo/v1.17.0` → GHCR `1.17.0`). Conduit execution uses `conduitxyz/conduit-op-reth` tags `v*`. Arbitrum, Plume and Robinhood are Nitro `image_tag_from: release_body` without a suffix: the body names the plain tag (`v3.12.1-<hash>`); a pin may also be a `-stripped` tag set by hand when a release ships only that image. The Robinhood feed relay has no `image_tag_suffix`, like the node rows: CI pins whatever image the release body names (plain, or `-stripped` set by hand; same contents, `-stripped` lacks debug symbols), and uses `compose_file: docker-compose.relay.yml`, so its apply never touches the node. Core and Neo X set `compose_build: true` (version-only `GETH_VERSION`; apply rebuilds the local image). Every allowlisted row currently sets `allow_series_jump: true`.
 
 ## Git layer (detect + PR)
 
 ```mermaid
 flowchart TD
   trigger[Monday 08:00 UTC or workflow_dispatch]
-  checkout[checkout main]
-  write["check-auto-upgrades.sh --write"]
-  diff{Working tree only pin plus CHAIN_LINKS URL?}
-  pr[Open PR on auto-upgrade/tag-only]
+  checkout1[checkout main]
+  checkout2[checkout main]
+  writeSame["check-auto-upgrades.sh --write"]
+  writeJump["check-auto-upgrades.sh --write --series-jump"]
+  prSame[PR auto-upgrade/tag-only]
+  prJump[PR auto-upgrade/series-jump]
   skip[No PR]
   abort[Fail closed: restore, no PR]
 
-  trigger --> checkout --> write --> diff
-  diff -->|no changes| skip
-  diff -->|unexpected files| abort
-  diff -->|yes| pr
+  trigger --> checkout1 --> writeSame
+  trigger --> checkout2 --> writeJump
+  writeSame -->|pin + CHAIN_LINKS only| prSame
+  writeJump -->|pin + CHAIN_LINKS only| prJump
+  writeSame -->|no bumps| skip
+  writeJump -->|no bumps| skip
+  writeSame -->|unexpected files| abort
+  writeJump -->|unexpected files| abort
 ```
 
 Pieces:
 
-- [`scripts/check-auto-upgrades.sh`](scripts/check-auto-upgrades.sh) — reads each YAML row, lists GitHub tags, keeps same-series stable tags (drops `-rc`, `-alpha`, …), writes the pin if upstream is newer. When `image_tag_from: release_body` (Arbitrum), the pin is the docker tag named in that git tag’s release body.
-- [`.github/workflows/auto-upgrade.yml`](.github/workflows/auto-upgrade.yml) — weekly + manual; **no auto-merge**. The job writes the bump table (`Chain` / `From` / `To` / `Release notes`) from `check-auto-upgrades.sh` into the PR body. **Release notes** links to the GitHub release for the new tag. Before merge, run the [agent notes check](#agent-release-notes-check) (or read the notes yourself).
+- [`scripts/check-auto-upgrades.sh`](scripts/check-auto-upgrades.sh) — reads each YAML row, lists GitHub tags, drops `-rc` / `-alpha` / …, writes the pin if upstream is newer. Default: same-series only. `--series-jump`: newest stable tag on a higher `major.minor` for rows with `allow_series_jump: true`. When `image_tag_from: release_body` (Arbitrum), the pin is the docker tag named in that git tag’s release body.
+- [`.github/workflows/auto-upgrade.yml`](.github/workflows/auto-upgrade.yml) — weekly + manual; **two jobs**, **no auto-merge**. Each job writes its bump table (`Chain` / `From` / `To` / `Release notes`) into the PR body. **Release notes** links to the GitHub release for the new tag. Before merge, run the [agent notes check](#agent-release-notes-check) (or read the notes yourself).
 - Fail closed: if `--write` touches anything other than the pin line and the CHAIN_LINKS version URL, it restores and exits.
 
 ### What `--write` actually edits
@@ -268,12 +285,13 @@ Arbitrum is the same pin-line write, with `chain_links: false`. GitHub’s lates
 Local check without writing:
 
 ```bash
-./scripts/check-auto-upgrades.sh
+./scripts/check-auto-upgrades.sh                 # same-series
+./scripts/check-auto-upgrades.sh --series-jump   # forward major.minor only
 ```
 
 ### GitHub Actions and pull requests
 
-The workflow uses the default `GITHUB_TOKEN`. That token can push the `auto-upgrade/tag-only` branch, but **it cannot open a pull request** unless the repo allows it.
+The workflow uses the default `GITHUB_TOKEN`. That token can push the `auto-upgrade/tag-only` and `auto-upgrade/series-jump` branches, but **it cannot open a pull request** unless the repo allows it.
 
 If the job is green (or only warns) and **no PR appears**:
 
@@ -281,7 +299,7 @@ If the job is green (or only warns) and **no PR appears**:
 
 That checkbox does **not** auto-merge and does not replace review. It only lets the Actions bot *create* the PR. Merge stays a human click.
 
-If you leave it off, run `./scripts/check-auto-upgrades.sh --write` locally and open the PR yourself.
+If you leave it off, run `./scripts/check-auto-upgrades.sh --write` and/or `--write --series-jump` locally and open the PR(s) yourself.
 
 ## Host layer (apply)
 
@@ -315,8 +333,9 @@ flowchart TD
 - Syncs **only** the YAML pin var (e.g. `APTOS_IMAGE`, `NITRO_IMAGE`).
 - Refuses, before touching `.env`, when the compose project name also has containers from another directory (e.g. another user's checkout of the same chain). `compose up` there would recreate those containers. Give one checkout a distinct `COMPOSE_PROJECT_NAME` in `.env`.
 - After compose up, wait **10s** before the first health probe. A fast recreate can still answer from the previous process and look healthy.
-- Aptos health: GET `http://127.0.0.1:${HTTP_PORT}/v1`. Every EVM execution pin uses `health_mode: block_time` (`eth_getBlockByNumber`, latest block ≤10s old) on `HTTP_PORT` (Ronin: `RONIN_RETH_HTTP_PORT`, Morph geth: `HTTP_HOST_PORT`). op-node and Lighthouse pins have no check of their own; an apply group uses the execution pin. Applying only one of those pins skips the probe.
-- OP Stack: pass the **apply group** (`katana`, `zircuit`, `ronin`, `bob`, `mode`, `lisk`, `optimism`, `unichain`, `worldchain`) to sync both execution and op-node pins in one compose up. Pin ids (`katana-op-reth`) still work for a single var.
+- `compose_file` (default `docker-compose.yml`) is passed as `-f` to compose config, pull and up, so only that file's services are pulled and recreated.
+- Aptos health: GET `http://127.0.0.1:${HTTP_PORT}/v1`. Every EVM execution pin uses `health_mode: block_time` (`eth_getBlockByNumber`, latest block ≤10s old) on `HTTP_PORT` (Ronin: `RONIN_RETH_HTTP_PORT`, Morph geth: `HTTP_HOST_PORT`). op-node and Lighthouse pins usually have no check of their own; an apply group uses the execution pin. Applying only one of those pins skips the probe. **Worldchain** is the exception: there is no execution pin in the YAML (`world-chain` is hand-bumped), so `worldchain-op-node` carries `health_mode: block_time` on `HTTP_PORT` itself. `health_mode: tcp` (Robinhood feed relay, no HTTP API) waits until `health_bind_var`:`health_port_var` accepts a TCP connection. That only proves the process listens: a relay whose input feed is broken still passes.
+- OP Stack: pass the **apply group** (`katana`, `zircuit`, `ronin`, `bob`, `mode`, `optimism`, `unichain`, `worldchain`) to sync both execution and op-node pins in one compose up. Pin ids (`katana-op-reth`) still work for a single var.
 - Core / Neo X: `compose_build: true` — apply runs `docker compose up -d --build` (the binary is baked from `GETH_VERSION`, not pulled).
 - Optional: `SKIP_PULL=1`, `SKIP_COMPOSE=1`, `HEALTH_TIMEOUT=180`.
 
@@ -333,29 +352,33 @@ Each run fetches `origin/main`, fast-forwards only if the new commits are pin-sa
 **Merge gate.** The checkout fast-forwards only when every changed file is one of:
 
 - `*.md`
+- the repo-root `.gitignore` (a regular file, not a symlink)
 - `<dir>/env.template` (a regular file, not a symlink)
 - a file in a chain dir (has `docker-compose.yml` at the current HEAD) with no `.env` in this checkout
+- `scripts/config/auto-upgrade.yaml` (a regular file), when no row whose `compose_dir` has a `.env` here changes an apply key. Check-only keys (`chain_links`, `source_type`, `source_repo`, `tag_prefix`, `strip_git_prefix`, `pin_tag_prefix`, `image_tag_from`) and rows for chains not set up here may change. Any other key, including keys added later, counts as an apply key; so does adding, removing or moving a row into a set-up dir. The comparison uses the parser at the current HEAD, and a YAML it cannot parse blocks. The parser requires `compose_dir` to be one plain directory name, `env_file` to be `<compose_dir>/env.template`, `compose_file` (when set) to be a plain `.yml`/`.yaml` name, and no chain `id` equal to an `apply_group` name. A row for a chain that is not set up arrives unreviewed; review it before you set that chain up on the host, as you would its compose files.
 
-Anything else blocks the merge: `scripts/` (including `auto-upgrade.yaml`), repo root files, and any other file in a chain dir set up here. Chain dirs come from the current HEAD, so a new commit cannot turn `scripts/` into a chain dir. Nothing is merged until a human reviews and runs `git pull --ff-only`. Pins already on disk still apply. After a manual pull, the next run applies pending pins together with what you pulled; restart that chain yourself or set `AUTO_APPLY_HOLD=1` first.
+Anything else blocks the merge: the rest of `scripts/` (including `scripts/lib/auto-upgrade-yaml.py`), other repo root files, and any other file in a chain dir set up here. Chain dirs come from the current HEAD, so a new commit cannot turn `scripts/` into a chain dir. Nothing is merged until a human reviews and runs `git pull --ff-only`. Pins already on disk still apply. After a manual pull, the next run applies pending pins together with what you pulled; restart that chain yourself or set `AUTO_APPLY_HOLD=1` first.
 
-**Pin validation.** Each new pin is checked against the reviewed `auto-upgrade.yaml` and the pin applied in `.env`:
+**`--force` (by hand only).** Instead of a manual pull, run the script with `--force` in a terminal. It lists the files that block the merge, shows the full diff to be merged (`cat -v`, so escape sequences show as text) and asks `[y/N]`. On `y` it logs the approval (syslog, info), fast-forwards and re-runs the updated script without `--force`, so the new code does the apply. Any other answer blocks as before. `--force` only overrides the file gate: a wrong branch, a non-fast-forward or a gate check that cannot run still block, and pin validation and every rule below still apply. Without a terminal on stdin (cron) it refuses and exits 1. With `--dry-run` it shows the files and the diff without asking.
+
+**Pin validation.** Each new pin is checked against `auto-upgrade.yaml` (apply keys of set-up chains only change through a manual pull) and the pin applied in `.env`:
 
 - starts with the pin's `image_prefix`
 - the tag is a plain image tag (`[A-Za-z0-9_][A-Za-z0-9_.-]*`, no digest, quotes, `$` or spaces)
-- same `major.minor` series as the applied pin, unless that row sets `allow_series_jump: true`
+- same `major.minor` series as the applied pin, unless that row sets `allow_series_jump: true`; then the tag must still have the applied pin's shape (same leading text, then `major.minor`) and a series no lower than the applied one. `latest` and a lower `major.minor` are denied (a patch downgrade within the series still passes); roll back by hand with `apply-tag-only.sh`
 - not in `exclude`; ends with `image_tag_suffix` when set
 
-`allow_series_jump` is host apply only. Weekly CI still opens pin PRs inside the series currently pinned in git. A series jump still lands as a human PR. After that PR is merged, a host that has pulled the YAML flag applies the new pin without a same-series deny. Set the flag on every row of an `apply_group`. The YAML change itself is under `scripts/`, so the checkout will not fast-forward it; pull that commit by hand once.
+`allow_series_jump` gates both CI series-jump PRs and host `validate-pin` across major.minor. Same-series PRs still open without it. After a series-jump PR is merged, a host that has the flag applies the new pin without a same-series deny. Set the flag on every row of an `apply_group`. `allow_series_jump` is an apply key, so on a host where that chain is set up the YAML change blocks the fast-forward; pull that commit by hand once.
 
-Without the flag, the only change that reaches a node without a human pull is a same-series tag from the expected publisher.
+Every row sets the flag, so a merged series-jump PR reaches running nodes on the next cron run. Merge it when the upgrade is due (halt height, fork time), or set `AUTO_APPLY_HOLD=1` in that chain's `.env` first. When the release notes say the database cannot be downgraded, hold the chain, cold-copy the datadir, then remove the hold. Remove the flag from a row to keep that chain on same-series tags (and PRs) only.
 
 | Rule | Why |
 | --- | --- |
 | Only targets with `<compose_dir>/.env` in this checkout | Chains set up elsewhere are not this checkout's job |
-| Only when containers run from this checkout (compose `working_dir` label) | A stopped node is never started; it stays pending and applies once it runs |
+| Only when containers run from this checkout: compose `working_dir` label, the project the row's `compose_file` resolves to, and a service from that file | A stopped node is never started; it stays pending and applies once it runs. A second compose file in the same dir (Robinhood feed relay) does not count as the node running, or the reverse |
 | `.env` is the record of what is applied | A pin skipped while the node was down is not lost when HEAD moves on |
 | A `.env` pin that never appeared in `env.template` history is left alone | Manual overrides survive |
-| A pin var missing from `.env` is not added | First setup stays manual (`configure.sh`) |
+| A pin var missing from `.env` is not added | First setup stays manual (`configure.sh`). With no containers for that target it is skipped quietly (an optional service such as the feed relay that is not set up); with containers it is a DENY |
 | `AUTO_APPLY_HOLD=1` in `<compose_dir>/.env` skips the target | Hold one chain without editing cron |
 | `apply-tag-only.sh` refuses (exit 3) when the compose project name also has containers from another directory | Another user's checkout of the same chain would be recreated |
 | A failed or refused apply writes `.git/auto-apply/failed/<target>` and holds it | No restart loop. Remove the marker once fixed |
@@ -368,6 +391,7 @@ Commands:
 ```bash
 ./scripts/auto-apply-if-merged.sh --dry-run     # fetch, report every target, change nothing
 ./scripts/auto-apply-if-merged.sh aptos katana  # limit to these targets
+./scripts/auto-apply-if-merged.sh --force       # by hand: review and approve a blocked merge
 journalctl -t auto-apply --since today          # denies and errors
 ```
 
@@ -381,13 +405,18 @@ Root must never run the copy inside a user's checkout: that user could edit it a
 sudo install -o root -g root -m 0755 scripts/auto-apply-dispatcher.sh /usr/local/sbin/auto-apply-dispatcher
 sudo auto-apply-dispatcher --dry-run   # by hand: report only
 sudo auto-apply-dispatcher             # by hand: apply
+sudo auto-apply-dispatcher --force     # by hand: asks per checkout when the merge is blocked
+sudo auto-apply-dispatcher --pull      # by hand: ff each checkout here, then apply
+sudo auto-apply-dispatcher --dry-run --pull  # show what would merge; do not merge or apply
 ```
 
 ```cron
 */5 * * * * /usr/local/sbin/auto-apply-dispatcher >> /var/log/auto-apply-dispatcher.log 2>&1
 ```
 
-The dispatcher refuses (`DENY`, exit 1, syslog tag `auto-apply-dispatcher`) when its own file, its directory, or the config file is not root-owned or is group/world-writable, and skips config lines whose user is uid 0. Re-run the `install` line after you review and pull a dispatcher change. For one chain, run the per-checkout script as its user: `sudo -iu <user> sh -c 'cd ~/blockchain-rpc-nodes && ./scripts/auto-apply-if-merged.sh --dry-run aptos'`.
+The dispatcher refuses (`DENY`, exit 1, syslog tag `auto-apply-dispatcher`) when its own file, its directory, or the config file is not root-owned or is group/world-writable, and skips config lines whose user is uid 0. Re-run the `install` line after you review and pull a dispatcher change (the installed copy does not update itself). `--force` and `--dry-run` are passed to each checkout; `runuser -l` keeps the terminal on stdin, so each blocked checkout asks in turn. For one chain, run the per-checkout script as its user: `sudo -iu <user> sh -c 'cd ~/blockchain-rpc-nodes && ./scripts/auto-apply-if-merged.sh --dry-run aptos'`.
+
+**`--pull` (dispatcher only, by hand).** Use this when a checkout’s `auto-apply-if-merged.sh` is too old to accept `--force` (chicken-and-egg: the flag lives in the checkout copy). The root-owned dispatcher fetches as the checkout user, shows commits and the diff **only under set-up chain dirs** (`*/.env` in that checkout; `cat -v`), asks `[y/N]`, fast-forwards the **whole** checkout with `git merge --ff-only`, then runs `./scripts/auto-apply-if-merged.sh` with no `--force` so the updated script applies pins. Wrong branch and non-fast-forward still DENY. Needs an interactive terminal (refused from cron). Do not combine with `--force`. With `--dry-run` it only shows what would merge. Optional `REMOTE` / `BRANCH` (defaults `origin` / `main`) apply to `--pull` only.
 
 Script and YAML changes reach a host only through a human `git pull`. Pin bumps still need the [release-notes check](#agent-release-notes-check) before merge, and `main` needs branch protection and required review: validation limits *which* tag can land, not whether the upstream image is trustworthy.
 
@@ -399,4 +428,4 @@ Durable apply mechanics stay in `<chain>/README.md` (see [aptos/README.md](aptos
 - No rewriting per-chain `configure.sh` to merge all template keys
 - The check-client-updates agent skill still handles `needs-review` chains
 
-Conduit OP Stack, Superchain replicas, Nitro (Arbitrum/Robinhood/Plume), Tempo, Sei, Core, Neo X, and Berachain bera-reth same-series patches are allowlisted. Beacon-kit and Ronin EigenDA stay `needs-review`. Then consider auto-merge for `tag-only` PRs only.
+Conduit OP Stack, Superchain replicas, Nitro (Arbitrum/Robinhood/Plume), Tempo, Sei, Core, Neo X, and Berachain bera-reth same-series patches are allowlisted. Beacon-kit and Ronin EigenDA stay `needs-review`. Then consider auto-merge for `tag-only` PRs only. Before enabling it, make sure changes to the YAML's check-only keys (`source_repo`, `source_type`, `tag_prefix`, `strip_git_prefix`, `pin_tag_prefix`, `image_tag_from`) still need a human merge. The host merge gate lets them through because host apply never reads them, but CI uses them to pick the next pin, so an auto-merged edit there would steer later pin PRs. Auto-merge only PRs that change nothing but allowlisted pin lines in `env.template` (and the matching `CHAIN_LINKS.md` tag).

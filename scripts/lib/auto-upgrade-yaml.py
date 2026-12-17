@@ -17,6 +17,7 @@ ALLOWED_KEYS = {
     "var",
     "image_prefix",
     "compose_dir",
+    "compose_file",
     "apply_group",
     "chain_links",
     "source_type",
@@ -35,6 +36,25 @@ ALLOWED_KEYS = {
     "pin_tag_prefix",
     "allow_series_jump",
 }
+
+# Keys only the release check (check-auto-upgrades.sh / CI) reads. Host apply
+# never uses them, so the auto-apply merge gate lets them change without review.
+# Every other key, including any key added later, counts as apply-relevant.
+CHECK_ONLY_KEYS = {
+    "chain_links",
+    "source_type",
+    "source_repo",
+    "tag_prefix",
+    "strip_git_prefix",
+    "pin_tag_prefix",
+    "image_tag_from",
+}
+
+COMPOSE_DIR_RE = re.compile(r"^[A-Za-z0-9_-][A-Za-z0-9._-]*$")
+# One file name inside compose_dir (no "/", no leading "." or "-").
+COMPOSE_FILE_RE = re.compile(r"^[A-Za-z0-9_][A-Za-z0-9._-]*\.ya?ml$")
+DEFAULT_COMPOSE_FILE = "docker-compose.yml"
+HEALTH_MODES = {"http_get", "block_time", "tcp"}
 
 REQUIRED_KEYS = {
     "id",
@@ -112,9 +132,35 @@ def load_chains(path: Path) -> list[dict]:
             raise SystemExit(
                 f"{chain['id']}: allow_series_jump must be true or false (got {jump!r})"
             )
+        # One plain directory name, so bash ("$REPO_ROOT/$dir") and Python
+        # (root / dir) resolve it to the same place; no "/x", "..", "x/y".
+        if not COMPOSE_DIR_RE.match(chain["compose_dir"]) or chain["compose_dir"] in (".", ".."):
+            raise SystemExit(
+                f"{chain['id']}: compose_dir must be a single directory name (got {chain['compose_dir']!r})"
+            )
+        compose_file = chain.get("compose_file", DEFAULT_COMPOSE_FILE)
+        if not isinstance(compose_file, str) or not COMPOSE_FILE_RE.fullmatch(compose_file):
+            raise SystemExit(
+                f"{chain['id']}: compose_file must be a plain .yml/.yaml file name (got {compose_file!r})"
+            )
+        mode = chain.get("health_mode")
+        if mode is not None and mode not in HEALTH_MODES:
+            raise SystemExit(
+                f"{chain['id']}: health_mode must be one of {sorted(HEALTH_MODES)} (got {mode!r})"
+            )
+        if chain["env_file"] != f"{chain['compose_dir']}/env.template":
+            raise SystemExit(
+                f"{chain['id']}: env_file must be {chain['compose_dir']}/env.template (got {chain['env_file']!r})"
+            )
         group = chain.get("apply_group")
         if group:
             groups.setdefault(group, []).append(chain)
+
+    # An exact id wins over a group name in resolve_apply_ids, so a row named
+    # like a group would take that apply target over.
+    clash = sorted(ids & set(groups))
+    if clash:
+        raise SystemExit(f"chain id equals an apply_group name: {clash}")
 
     for group, rows in groups.items():
         compose_dirs = {row["compose_dir"] for row in rows}
@@ -127,18 +173,50 @@ def load_chains(path: Path) -> list[dict]:
             raise SystemExit(
                 f"apply_group {group}: env_file must be shared, got {sorted(env_files)}"
             )
+        compose_files = {row.get("compose_file", DEFAULT_COMPOSE_FILE) for row in rows}
+        if len(compose_files) != 1:
+            raise SystemExit(
+                f"apply_group {group}: compose_file must be shared, got {sorted(compose_files)}"
+            )
     return chains
 
 
-def series_from_tag(tag: str) -> str:
+def series_parts(tag: str) -> tuple[str, int, int]:
+    """Lead text plus major.minor ints from a pin/git tag (same shape as pin_problem)."""
     match = re.search(r"^(.*?)(\d+)\.(\d+)", tag)
     if not match:
         raise SystemExit(f"cannot derive major.minor series from tag: {tag}")
-    return f"{match.group(1)}{match.group(2)}.{match.group(3)}"
+    return match.group(1), int(match.group(2)), int(match.group(3))
+
+
+def series_from_tag(tag: str) -> str:
+    lead, major, minor = series_parts(tag)
+    return f"{lead}{major}.{minor}"
 
 
 def same_series(tag: str, series: str) -> bool:
     return re.match(re.escape(series) + r"($|[.\-])", tag) is not None
+
+
+def newer_series(tag: str, current: str) -> bool:
+    """True when TAG shares CURRENT's lead text and has a higher major.minor.
+
+    Rejects unrelated majors that share a short lead (e.g. Nitro ``v2025.01.21``
+    next to ``v3.12.x``): calendar-style majors (>=1000) when the pin is below
+    1000, or a jump of more than 100 major versions.
+    """
+    lead, major, minor = series_parts(current)
+    match = re.match(re.escape(lead) + r"(\d+)\.(\d+)($|[.\-])", tag)
+    if not match:
+        return False
+    new_maj, new_min = int(match.group(1)), int(match.group(2))
+    if (new_maj, new_min) <= (major, minor):
+        return False
+    if new_maj >= 1000 and major < 1000:
+        return False
+    if new_maj > major + 100:
+        return False
+    return True
 
 
 def excluded(tag: str, exclude: str) -> bool:
@@ -163,7 +241,9 @@ def pin_problem(chain: dict, current: str, new: str) -> str:
     """Why NEW may not replace CURRENT for this pin, or "" when it may.
 
     Host apply accepts a tag from the pin's image_prefix. It must stay on the
-    applied major.minor series unless allow_series_jump is true.
+    applied major.minor series. With allow_series_jump it may move to a later
+    major.minor, but must keep the applied pin's version shape (same leading
+    text, then major.minor); a rollback stays a manual apply.
     """
     prefix = chain["image_prefix"]
     if not new.startswith(prefix):
@@ -173,12 +253,27 @@ def pin_problem(chain: dict, current: str, new: str) -> str:
         return f"tag {tag!r} is not a plain image tag"
     if not current.startswith(prefix):
         return f"applied pin {current!r} does not start with image_prefix {prefix!r}"
+    match = re.search(r"^(.*?)(\d+)\.(\d+)", current[len(prefix) :])
+    if not match:
+        return f"cannot derive major.minor series from applied pin {current!r}"
+    lead, applied = match.group(1), (int(match.group(2)), int(match.group(3)))
+    series = f"{lead}{applied[0]}.{applied[1]}"
     if not chain.get("allow_series_jump"):
-        match = re.search(r"^(.*?)(\d+)\.(\d+)", current[len(prefix) :])
-        if not match:
-            return f"cannot derive major.minor series from applied pin {current!r}"
-        series = f"{match.group(1)}{match.group(2)}.{match.group(3)}"
         if not same_series(tag, series):
+            return f"tag {tag!r} is outside the applied series {series}.*"
+    elif not same_series(tag, series):
+        # Forward jump: same lead + higher major.minor, with newer_series sanity.
+        new_match = re.match(re.escape(lead) + r"(\d+)\.(\d+)($|[.\-])", tag)
+        if not new_match:
+            return f"tag {tag!r} is not a {lead}<major>.<minor> version tag"
+        new_maj, new_min = int(new_match.group(1)), int(new_match.group(2))
+        if (new_maj, new_min) < applied:
+            return f"tag {tag!r} is older than the applied series {series}; roll back by hand"
+        if new_maj >= 1000 and applied[0] < 1000:
+            return f"tag {tag!r} looks like a calendar/unrelated major vs applied {series}"
+        if new_maj > applied[0] + 100:
+            return f"tag {tag!r} jumps too far from applied series {series}"
+        if not newer_series(tag, current[len(prefix) :]):
             return f"tag {tag!r} is outside the applied series {series}.*"
     if excluded(tag, chain.get("exclude", "")):
         return f"tag {tag!r} matches exclude {chain.get('exclude')!r}"
@@ -217,6 +312,8 @@ def docker_tag_from_release_body(
 
 
 def dump_export(chain: dict) -> None:
+    # Defaults are filled here only, so callers never repeat them.
+    chain = {"compose_file": DEFAULT_COMPOSE_FILE, **chain}
     for key in sorted(chain):
         value = chain[key]
         if isinstance(value, bool):
@@ -252,6 +349,27 @@ def pin_vars_for_env(chains: list[dict], env_file: str) -> list[str]:
     return vars_
 
 
+def apply_view_changes(old: list[dict], new: list[dict], root: Path) -> list[str]:
+    """IDs whose apply-relevant keys differ between OLD and NEW, limited to rows
+    whose compose_dir (in either version) has a .env under ROOT."""
+    def views(chains: list[dict]) -> dict[str, dict]:
+        return {
+            c["id"]: {k: v for k, v in c.items() if k not in CHECK_ONLY_KEYS}
+            for c in chains
+        }
+
+    old_v, new_v = views(old), views(new)
+    changed: list[str] = []
+    for chain_id in sorted(set(old_v) | set(new_v)):
+        a, b = old_v.get(chain_id), new_v.get(chain_id)
+        if a == b:
+            continue
+        dirs = {v["compose_dir"] for v in (a, b) if v is not None}
+        if any((root / d / ".env").is_file() for d in dirs):
+            changed.append(chain_id)
+    return changed
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument(
@@ -281,10 +399,19 @@ def main() -> int:
     filter_p.add_argument("--exclude", default="")
     filter_p.add_argument("--strip-prefix", default="")
     filter_p.add_argument("--pin-tag-prefix", default="")
+    jump_p = sub.add_parser("filter-series-jump")
+    jump_p.add_argument("--current", required=True)
+    jump_p.add_argument("--exclude", default="")
+    jump_p.add_argument("--strip-prefix", default="")
+    jump_p.add_argument("--pin-tag-prefix", default="")
     validate_p = sub.add_parser("validate-pin")
     validate_p.add_argument("id")
     validate_p.add_argument("--current", required=True)
     validate_p.add_argument("--new", required=True)
+    view_p = sub.add_parser("apply-view-diff")
+    view_p.add_argument("--old", required=True)
+    view_p.add_argument("--new", required=True)
+    view_p.add_argument("--root", required=True)
     body_p = sub.add_parser("docker-tag-from-body")
     body_p.add_argument("--image-prefix", required=True)
     body_p.add_argument("--git-tag", required=True)
@@ -305,8 +432,7 @@ def main() -> int:
             )
         )
         return 0
-    if args.cmd == "filter-series":
-        series = series_from_tag(args.current)
+    if args.cmd in ("filter-series", "filter-series-jump"):
         for line in sys.stdin:
             tag = line.strip()
             if not tag:
@@ -314,9 +440,20 @@ def main() -> int:
             comparable = pin_form(tag, args.strip_prefix, args.pin_tag_prefix)
             if excluded(tag, args.exclude) or excluded(comparable, args.exclude):
                 continue
-            if same_series(comparable, series):
+            if args.cmd == "filter-series":
+                if same_series(comparable, series_from_tag(args.current)):
+                    print(tag)
+            elif newer_series(comparable, args.current):
                 print(tag)
         return 0
+
+    if args.cmd == "apply-view-diff":
+        changed = apply_view_changes(
+            load_chains(Path(args.old)), load_chains(Path(args.new)), Path(args.root)
+        )
+        for chain_id in changed:
+            print(chain_id)
+        return 1 if changed else 0
 
     chains = load_chains(path)
     if args.cmd == "list":

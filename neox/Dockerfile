@@ -1,6 +1,6 @@
 FROM alpine:3.19
 
-ARG GETH_VERSION=v0.6.1
+ARG GETH_VERSION=v0.7.0
 ARG TARGETARCH
 
 RUN apk add --no-cache ca-certificates curl \

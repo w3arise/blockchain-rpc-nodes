@@ -1,45 +1,25 @@
 services:
-  hashkey-op-geth:
-    image: ${OP_GETH_IMAGE}
-    container_name: hashkey-op-geth
+  hashkey-op-reth:
+    image: ${OP_RETH_IMAGE}
+    container_name: hashkey-op-reth
     platform: linux/amd64
-    command:
-      - --datadir=/data
-      - --config=/config/config.toml
-      - --rollup.sequencerhttp=${SEQUENCER_HTTP}
-      - --rollup.disabletxpoolgossip=true
-      - --http
-      - --http.addr=0.0.0.0
-      - --http.port=8545
-      - --http.corsdomain=*
-      - --http.vhosts=*
-      - --http.api=web3,eth,net,engine,debug,txpool
-      - --ws
-      - --ws.addr=0.0.0.0
-      - --ws.port=8546
-      - --ws.origins=*
-      - --ws.api=web3,eth,net,engine,debug,txpool
-      - --authrpc.addr=0.0.0.0
-      - --authrpc.port=8551
-      - --authrpc.vhosts=*
-      - --authrpc.jwtsecret=/config/jwt.hex
-      - --syncmode=${GETH_SYNC_MODE}
-      - --gcmode=${GC_MODE}
-      - --rpc.gascap=${GAS_CAP}
-      - --override.holocene=${OP_GETH_OVERRIDE_HOLOCENE}
-      - --override.isthmus=${OP_GETH_OVERRIDE_ISTHMUS}
-      - --override.jovian=${OP_GETH_OVERRIDE_JOVIAN}
-      - --nat=extip:${EXT_IP}
-      - --port=${P2P_PORT}
-      - --metrics
-      - --metrics.addr=127.0.0.1
-      - --metrics.port=6060
+    entrypoint: ["/bin/sh", "/entrypoint.sh"]
+    environment:
+      RETH_MODE: ${RETH_MODE:-archive}
+      SEQUENCER_HTTP: ${SEQUENCER_HTTP}
+      GAS_CAP: ${GAS_CAP:-600000000}
+      EXT_IP: ${EXT_IP}
+      P2P_PORT: ${P2P_PORT}
+      OP_RETH_TRUSTED_PEERS: ${OP_RETH_TRUSTED_PEERS:-}
+      HTTP_API: ${HTTP_API:-web3,eth,net,txpool}
+      WS_API: ${WS_API:-web3,eth,net,txpool}
     volumes:
-      - ${HOST_DATADIR:-$HOME/hashkey-op-geth-data}:/data
+      - ${HOST_DATADIR:-$HOME/hashkey-op-reth-data}:/data
       - ./config:/config:ro
+      - ./entrypoint-reth.sh:/entrypoint.sh:ro
     ports:
-      - ${RPC_BIND_ADDR}:${HTTP_PORT}:8545
-      - ${RPC_BIND_ADDR}:${WS_PORT}:8546
+      - ${RPC_BIND_ADDR:-127.0.0.1}:${HTTP_PORT}:8545
+      - ${RPC_BIND_ADDR:-127.0.0.1}:${WS_PORT}:8546
       - ${P2P_PORT}:${P2P_PORT}
       - ${P2P_PORT}:${P2P_PORT}/udp
     restart: unless-stopped
@@ -51,19 +31,21 @@ services:
     image: ${OP_NODE_IMAGE}
     container_name: hashkey-op-node
     platform: linux/amd64
-    command:
-      - op-node
+    entrypoint: ["op-node"]
     env_file: .env
+    environment:
+      OP_NODE_P2P_LISTEN_TCP_PORT: ${OP_NODE_P2P_PORT}
+      OP_NODE_P2P_LISTEN_UDP_PORT: ${OP_NODE_P2P_PORT}
     depends_on:
-      hashkey-op-geth:
+      hashkey-op-reth:
         condition: service_started
     volumes:
       - ${HOST_OP_NODE_DATADIR:-$HOME/hashkey-op-node-data}:/data
       - ./config:/config:ro
     ports:
-      - ${RPC_BIND_ADDR}:${OP_NODE_RPC_PORT}:${OP_NODE_RPC_PORT}
-      - ${HOST_OP_NODE_P2P_PORT}:${OP_NODE_P2P_LISTEN_TCP}
-      - ${HOST_OP_NODE_P2P_PORT}:${OP_NODE_P2P_LISTEN_UDP}/udp
+      - ${RPC_BIND_ADDR:-127.0.0.1}:${OP_NODE_RPC_PORT}:${OP_NODE_RPC_PORT}
+      - ${OP_NODE_P2P_PORT}:${OP_NODE_P2P_PORT}
+      - ${OP_NODE_P2P_PORT}:${OP_NODE_P2P_PORT}/udp
     restart: unless-stopped
     networks:
       - hashkey-network

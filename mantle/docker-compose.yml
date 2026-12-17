@@ -12,6 +12,8 @@ services:
       - --syncmode=${GETH_SYNC_MODE}
       - --gcmode=${GC_MODE}
       - --txlookuplimit=${TXLOOKUP_LIMIT}
+      # Disables filtermaps log search index (not receipt/log storage). eth_getLogs falls back to slow unindexed scans.
+      - --history.logs.disable
       - --snapshot=false
       - --maxpeers=0
       - --rollup.sequencerhttp=${SEQUENCER_HTTP}
@@ -20,12 +22,12 @@ services:
       - --http.port=8545
       - --http.corsdomain=*
       - --http.vhosts=*
-      - --http.api=web3,eth,debug,txpool,net
+      - --http.api=web3,eth,txpool,net
       - --ws
       - --ws.addr=0.0.0.0
       - --ws.port=8546
       - --ws.origins=*
-      - --ws.api=web3,eth,debug,txpool,net
+      - --ws.api=web3,eth,txpool,net
       - --authrpc.addr=0.0.0.0
       - --authrpc.port=8551
       - --authrpc.vhosts=*
@@ -41,8 +43,8 @@ services:
       - ${HOST_DATADIR:-$HOME/mantle-op-geth-data}:/data
       - ./config:/config:ro
     ports:
-      - ${RPC_BIND_ADDR}:${HTTP_PORT}:8545
-      - ${RPC_BIND_ADDR}:${WS_PORT}:8546
+      - ${RPC_BIND_ADDR:-127.0.0.1}:${HTTP_PORT}:8545
+      - ${RPC_BIND_ADDR:-127.0.0.1}:${WS_PORT}:8546
       - ${P2P_PORT}:${P2P_PORT}
       - ${P2P_PORT}:${P2P_PORT}/udp
     extra_hosts:
@@ -74,7 +76,7 @@ services:
       - ${HOST_OP_NODE_DATADIR:-$HOME/mantle-op-node-data}:/data
       - ./config:/config:ro
     ports:
-      - ${RPC_BIND_ADDR}:${OP_NODE_RPC_PORT}:${OP_NODE_RPC_PORT}
+      - ${RPC_BIND_ADDR:-127.0.0.1}:${OP_NODE_RPC_PORT}:${OP_NODE_RPC_PORT}
       - ${OP_NODE_P2P_PORT}:${OP_NODE_P2P_PORT}
       - ${OP_NODE_P2P_PORT}:${OP_NODE_P2P_PORT}/udp
     extra_hosts:

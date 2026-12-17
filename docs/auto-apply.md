@@ -10,7 +10,7 @@ One run, as the user that owns the checkout.
 
 ```mermaid
 flowchart TD
-  start(["cron every 5 min or by hand<br/>optional --dry-run"]) --> deps{"git, python3, docker, flock on PATH?"}
+  start(["cron every 5 min or by hand<br/>optional --dry-run, --force (terminal only)"]) --> deps{"git, python3, docker, flock on PATH?"}
   deps -->|no| err1["ERROR, exit 1"]
   deps -->|yes| lock{"take .git/auto-apply/lock"}
   lock -->|held| quit0["another run, exit 0"]
@@ -22,15 +22,19 @@ flowchart TD
     fetch["git fetch"]
     same{"HEAD equals origin/main?"}
     anc{"HEAD ancestor of origin/main?"}
-    guard{"any changed file other than *.md,<br/>dir/env.template, or files in chain dirs<br/>without .env here?"}
+    guard{"any changed file other than *.md, root .gitignore,<br/>dir/env.template, files in chain dirs without .env here,<br/>or auto-upgrade.yaml with check-only changes for set-up chains?"}
+    force{"--force: list blocking files, show full diff,<br/>answer y?"}
     blocked["DENY merge per file, BLOCKED<br/>compare against HEAD"]
+    reexec["git merge --ff-only, re-run updated script<br/>without --force"]
     drymerge{"--dry-run?"}
     ff["git merge --ff-only"]
     branch -->|yes| fetch --> same
     same -->|no| anc
     anc -->|yes| guard
     guard -->|no| drymerge
-    guard -->|yes| blocked
+    guard -->|yes| force
+    force -->|"no --force, not y, or --dry-run (no prompt)"| blocked
+    force -->|yes| reexec
     drymerge -->|no| ff
   end
 
@@ -52,7 +56,7 @@ flowchart TD
     valid{"new pin valid?<br/>image_prefix, series, exclude, plain tag"}
     hold{"AUTO_APPLY_HOLD=1?"}
     marker{"failed marker exists?"}
-    running{"containers running from this compose dir?"}
+    running{"containers of this compose file running here?<br/>working_dir, project, service"}
     envx -->|yes| diff
     diff -->|yes| unset
     unset -->|yes| hist
@@ -65,7 +69,7 @@ flowchart TD
   loop --> envx
   envx -->|no| next
   diff -->|"no (--dry-run logs up to date)"| next
-  unset -->|"no, DENY, exit 1"| next
+  unset -->|"no, DENY, exit 1<br/>(no containers: skip quietly)"| next
   hist -->|"no, DENY manual override"| next
   valid -->|"no, DENY, exit 1"| next
   hold -->|"yes, DENY hold"| next
@@ -114,7 +118,7 @@ Root cron or by hand, from a root-owned installed copy.
 
 ```mermaid
 flowchart TD
-  start(["sudo auto-apply-dispatcher<br/>optional --dry-run"]) --> rootq{"running as root?"}
+  start(["sudo auto-apply-dispatcher<br/>optional --dry-run, --force or --pull<br/>terminal only for --force/--pull"]) --> rootq{"running as root?"}
   rootq -->|no| err["ERROR, exit 1"]
   rootq -->|yes| self{"own file and dir root-owned,<br/>not group/world-writable?"}
   self -->|"no, DENY"| err
@@ -128,9 +132,16 @@ flowchart TD
   script -->|"no, DENY"| failed
   script -->|yes| own{".git owned by user?"}
   own -->|"no, DENY"| failed
-  own -->|yes| run["runuser -l user:<br/>auto-apply-if-merged.sh"]
+  own -->|yes| pullq{"--pull?"}
+  pullq -->|yes| pull["runuser: git fetch;<br/>show log+diff for */.env dirs only;<br/>ask y/N; ff-only whole tree"]
+  pull -->|deny or declined| failed
+  pull -->|ok, and not dry-run| applyAfter["runuser: auto-apply-if-merged.sh<br/>no --force"]
+  pull -->|ok, dry-run| next["next line"]
+  applyAfter -->|non-zero| failed
+  applyAfter -->|ok| next
+  pullq -->|no| run["runuser -l user:<br/>auto-apply-if-merged.sh<br/>optional --dry-run/--force"]
   run -->|non-zero| failed
-  run -->|ok| next(["next line"])
+  run -->|ok| next
   failed --> next
   next --> loop
   next -->|all done| exitq{"any failures?"}

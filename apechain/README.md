@@ -52,8 +52,16 @@ Restore into `$HOME/apechain-data/apechain/nitro/`, then start compose. Verify t
 
 Alternatively, add `--init.url=<snapshot-url>` to `docker-compose.yml` command for a one-time first start with an empty datadir.
 
+## Upgrade
+
+1. `docker compose down`
+2. Copy `NITRO_IMAGE` from `env.template` into `.env` (keep parent RPC / ports).
+3. Pull the updated `config/nodeConfig.json` from this repo (v3.12+ uses `node.da.anytrust` and feed `allowed-addresses`).
+4. `docker compose pull && docker compose up -d`
+5. Follow [ApeChain run-node docs](https://docs.apechain.com/run-node) for release-specific checks.
+
 ## Testnet
 
-Curtis testnet uses image `public.ecr.aws/i6b2w2n6/nitro-node:curtis3` and Arbitrum Sepolia as parent. See [ApeChain run-node docs](https://docs.apechain.com/run-node).
+Curtis testnet uses image `public.ecr.aws/i6b2w2n6/nitro-node:curtis4` and Arbitrum Sepolia as parent. See [ApeChain run-node docs](https://docs.apechain.com/run-node).
 
-Docs: [Run a replica node](https://docs.apechain.com/run-node) · [replica-guide-apechain-mainnet](https://github.com/ConstellationCrypto/replica-guide-apechain-mainnet)
+Docs: [Run a replica node](https://docs.apechain.com/run-node)

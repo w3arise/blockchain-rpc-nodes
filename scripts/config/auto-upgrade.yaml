@@ -1,22 +1,28 @@
 # Tag-only auto-upgrade allowlist.
 #
 # Lookup rules stay in CLIENT_UPDATES.md. This file is the machine-readable
-# subset: chains that may auto-PR and host-apply a same-series pin swap.
+# subset: chains that may auto-PR and host-apply a pin swap.
 # Do not store “latest” tags here — scripts re-check upstream each run.
 #
 # Add a chain only when compose, genesis, JWT, and datadir layout stay the
 # same across patch tags on the currently pinned major.minor series.
-# Crossing a minor/major line is always needs-review (human bump onto the
-# new series, then auto can follow patches on that series).
 #
-# allow_series_jump: true — host auto-apply may install a merged pin whose
-# major.minor differs from the pin already in .env. Set it on every row of
-# an apply_group. CI still opens PRs only for the pinned series. Image
-# prefix, exclude, and tag shape are still checked.
+# CI opens two PRs when both apply:
+#   auto-upgrade/tag-only     — latest stable tag on the pinned major.minor
+#   auto-upgrade/series-jump  — latest stable tag on a newer major.minor
+#                               (only rows with allow_series_jump: true)
+#
+# allow_series_jump: true — CI may open a series-jump PR for this row, and host
+# auto-apply may install a merged pin whose major.minor differs from .env.
+# Set it on every row of an apply_group. Image prefix, exclude, and tag shape
+# are still checked. The jump must be forward and version-shaped (same leading
+# text as the applied pin, then a higher major.minor); `latest` or a lower
+# series is denied (roll back by hand).
 
 chains:
   - id: aptos
     class: tag-only
+    allow_series_jump: true
     env_file: aptos/env.template
     var: APTOS_IMAGE
     image_prefix: "aptoslabs/validator:"
@@ -34,6 +40,7 @@ chains:
   # OffchainLabs/nitro git tags; --write copies the image named in the release body.
   - id: arbitrum
     class: tag-only
+    allow_series_jump: true
     env_file: arbitrum/env.template
     var: NITRO_IMAGE
     image_prefix: "offchainlabs/nitro-node:"
@@ -49,6 +56,7 @@ chains:
 
   - id: berachain
     class: tag-only
+    allow_series_jump: true
     env_file: berachain/env.template
     var: BERA_RETH_IMAGE
     image_prefix: "ghcr.io/berachain/bera-reth:"
@@ -119,6 +127,7 @@ chains:
   # Version-only pin; local image core-geth:${GETH_VERSION} is built on apply.
   - id: core
     class: tag-only
+    allow_series_jump: true
     env_file: core/env.template
     var: GETH_VERSION
     image_prefix: ""
@@ -134,6 +143,7 @@ chains:
 
   - id: gnosis-reth
     class: tag-only
+    allow_series_jump: true
     env_file: gnosis/env.template
     var: GNOSIS_RETH_IMAGE
     image_prefix: "ghcr.io/gnosischain/reth_gnosis:"
@@ -149,6 +159,7 @@ chains:
 
   - id: gnosis-lighthouse
     class: tag-only
+    allow_series_jump: true
     env_file: gnosis/env.template
     var: LIGHTHOUSE_IMAGE
     image_prefix: "sigp/lighthouse:"
@@ -191,42 +202,14 @@ chains:
     strip_git_prefix: "op-node/"
     exclude: "-rc,-alpha,-beta,-unsafe,-testnet,-pr"
 
-  - id: lisk-op-reth
-    class: tag-only
-    allow_series_jump: true
-    env_file: lisk/env.template
-    var: OP_RETH_IMAGE
-    image_prefix: "us-docker.pkg.dev/oplabs-tools-artifacts/images/op-reth:"
-    compose_dir: lisk
-    apply_group: lisk
-    chain_links: false
-    source_type: github_releases
-    source_repo: ethereum-optimism/optimism
-    tag_prefix: op-reth/v
-    strip_git_prefix: "op-reth/"
-    exclude: "-rc,-alpha,-beta,-unsafe,-testnet,-pr,-falcorocks"
-    health_mode: block_time
-    health_port_var: HTTP_PORT
-
-  - id: lisk-op-node
-    class: tag-only
-    allow_series_jump: true
-    env_file: lisk/env.template
-    var: OP_NODE_IMAGE
-    image_prefix: "us-docker.pkg.dev/oplabs-tools-artifacts/images/op-node:"
-    compose_dir: lisk
-    apply_group: lisk
-    chain_links: false
-    source_type: github_releases
-    source_repo: ethereum-optimism/optimism
-    tag_prefix: op-node/v
-    strip_git_prefix: "op-node/"
-    exclude: "-rc,-alpha,-beta,-unsafe,-testnet,-pr"
+  # Lisk Chain is shut down — kept under lisk/ for historical archive only.
+  # No auto-upgrade rows (same-series or series-jump).
 
   # Paired mantle-op-geth + mantle-op-node. Git tags v* are the Docker Hub tags.
   # Follows those tags on the pinned series; the networks compose file can lag.
   - id: mantle-op-geth
     class: tag-only
+    allow_series_jump: true
     env_file: mantle/env.template
     var: OP_GETH_IMAGE
     image_prefix: "mantlenetworkio/mantle-op-geth:"
@@ -290,6 +273,7 @@ chains:
   # Post–L1 cutover pair: bump geth + node together (apply_group morph).
   - id: morph-geth
     class: tag-only
+    allow_series_jump: true
     env_file: morph/env.template
     var: GETH_IMAGE
     image_prefix: "ghcr.io/morph-l2/go-ethereum:"
@@ -306,6 +290,7 @@ chains:
 
   - id: morph-node
     class: tag-only
+    allow_series_jump: true
     env_file: morph/env.template
     var: NODE_IMAGE
     image_prefix: "ghcr.io/morph-l2/node:"
@@ -319,8 +304,11 @@ chains:
     exclude: "-rc,-alpha,-beta,-unsafe,-testnet"
 
   # Version-only pin; local image neox-geth:${GETH_VERSION} is built on apply.
+  # v0.6 → v0.7 Undulation was needs-config (offline pebble + genesis); later
+  # series-jumps still need a release-notes check before merge.
   - id: neox
     class: tag-only
+    allow_series_jump: true
     env_file: neox/env.template
     var: GETH_VERSION
     image_prefix: ""
@@ -370,6 +358,7 @@ chains:
   # -validator image (required for most Orbit validators / AnyTrust).
   - id: plume
     class: tag-only
+    allow_series_jump: true
     env_file: plume/env.template
     var: NITRO_IMAGE
     image_prefix: "offchainlabs/nitro-node:"
@@ -380,12 +369,12 @@ chains:
     tag_prefix: v
     exclude: "-rc,-alpha,-beta,-unsafe,-testnet"
     image_tag_from: release_body
-    image_tag_suffix: "-validator"
     health_mode: block_time
     health_port_var: HTTP_PORT
 
   - id: robinhood
     class: tag-only
+    allow_series_jump: true
     env_file: robinhood/env.template
     var: NITRO_IMAGE
     image_prefix: "offchainlabs/nitro-node:"
@@ -398,6 +387,28 @@ chains:
     image_tag_from: release_body
     health_mode: block_time
     health_port_var: HTTP_PORT
+
+  # Optional feed relay (robinhood/docker-compose.relay.yml, own compose
+  # project). No apply_group: it upgrades and restarts apart from the node.
+  # No suffix, like the node rows: CI writes the image the release body names
+  # (plain or a hand-set -stripped pin; same contents, -stripped lacks debug symbols).
+  - id: robinhood-feed-relay
+    class: tag-only
+    allow_series_jump: true
+    env_file: robinhood/env.template
+    var: FEED_RELAY_IMAGE
+    image_prefix: "offchainlabs/nitro-node:"
+    compose_dir: robinhood
+    compose_file: docker-compose.relay.yml
+    chain_links: false
+    source_type: github_releases
+    source_repo: OffchainLabs/nitro
+    tag_prefix: v
+    exclude: "-rc,-alpha,-beta,-unsafe,-testnet"
+    image_tag_from: release_body
+    health_mode: tcp
+    health_bind_var: FEED_RELAY_BIND_ADDR
+    health_port_var: FEED_RELAY_PORT
 
   - id: ronin-op-reth
     class: tag-only
@@ -432,6 +443,7 @@ chains:
 
   - id: sei
     class: tag-only
+    allow_series_jump: true
     env_file: sei/env.template
     var: SEID_VERSION
     image_prefix: ""
@@ -447,6 +459,7 @@ chains:
   # Version-only pin; local sonicd image from SONIC_VERSION at build time.
   - id: sonic
     class: tag-only
+    allow_series_jump: true
     env_file: sonic/env.template
     var: SONIC_VERSION
     image_prefix: ""
@@ -493,9 +506,10 @@ chains:
     strip_git_prefix: "op-node/"
     exclude: "-rc,-alpha,-beta,-unsafe,-testnet,-pr"
 
-  # GHCR tags omit the git "v" prefix (tempo:1.16.0 from tag v1.16.0).
+  # GHCR tags omit the git "tempo/v" prefix (tempo:1.17.0 from tag tempo/v1.17.0).
   - id: tempo
     class: tag-only
+    allow_series_jump: true
     env_file: tempo/env.template
     var: TEMPO_IMAGE
     image_prefix: "ghcr.io/tempoxyz/tempo:"
@@ -503,8 +517,8 @@ chains:
     chain_links: false
     source_type: github_releases
     source_repo: tempoxyz/tempo
-    tag_prefix: v
-    strip_git_prefix: "v"
+    tag_prefix: tempo/v
+    strip_git_prefix: "tempo/v"
     exclude: "-rc,-alpha,-beta,-unsafe,-testnet"
     health_mode: block_time
     health_port_var: HTTP_PORT
@@ -541,23 +555,8 @@ chains:
     strip_git_prefix: "op-node/"
     exclude: "-rc,-alpha,-beta,-unsafe,-testnet,-pr"
 
-  - id: worldchain-op-reth
-    class: tag-only
-    allow_series_jump: true
-    env_file: worldchain/env.template
-    var: OP_RETH_IMAGE
-    image_prefix: "us-docker.pkg.dev/oplabs-tools-artifacts/images/op-reth:"
-    compose_dir: worldchain
-    apply_group: worldchain
-    chain_links: false
-    source_type: github_releases
-    source_repo: ethereum-optimism/optimism
-    tag_prefix: op-reth/v
-    strip_git_prefix: "op-reth/"
-    exclude: "-rc,-alpha,-beta,-unsafe,-testnet,-pr,-falcorocks"
-    health_mode: block_time
-    health_port_var: HTTP_PORT
-
+  # No execution pin in YAML (world-chain image is hand-bumped). Health lives on
+  # the op-node row so apply_group worldchain still probes EL HTTP for a fresh block.
   - id: worldchain-op-node
     class: tag-only
     allow_series_jump: true
@@ -572,6 +571,8 @@ chains:
     tag_prefix: op-node/v
     strip_git_prefix: "op-node/"
     exclude: "-rc,-alpha,-beta,-unsafe,-testnet,-pr"
+    health_mode: block_time
+    health_port_var: HTTP_PORT
 
   - id: zircuit-op-reth
     class: tag-only

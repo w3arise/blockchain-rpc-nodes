@@ -45,7 +45,7 @@ Not every chain uses every file. Chain data is stored under `$HOME` on the host,
 | Fantom (FTM)        | `ftm/`         | L1                                  | go-opera (Sonic)                          | [README](ftm/README.md)         |
 | Gnosis Chain (xDai) | `gnosis/`      | L1                                  | reth_gnosis + lighthouse                  | [README](gnosis/README.md)      |
 | Gravity             | `gravity/`     | L1 (AptosBFT)                       | gravity-reth (archive, state-pruned)      | [README](gravity/README.md)     |
-| HashKey Chain       | `hashkey/`     | L2 (OP Stack / CGT)                 | op-geth + op-node                         | [README](hashkey/README.md)     |
+| HashKey Chain       | `hashkey/`     | L2 (OP Stack / CGT)                 | op-reth + op-node                         | [README](hashkey/README.md)     |
 | Hedera              | `hedera/`      | L1 (Hashgraph / EVM)                | JSON-RPC Relay + Mirror Node              | [README](hedera/README.md)      |
 | Hemi                | `hemi/`        | L2 (OP Stack / Bitcoin)             | hemi op-geth + op-node + bssd             | [README](hemi/README.md)        |
 | Hyperliquid         | `hyperliquid/` | L1                                  | hl-visor (non-validator)                  | [README](hyperliquid/README.md) |
@@ -53,8 +53,9 @@ Not every chain uses every file. Chain data is stored under `$HOME` on the host,
 | Katana              | `katana/`      | L2 (OP Stack / Agglayer CDK)        | conduit-op-reth + op-node                 | [README](katana/README.md)      |
 | Lens                | `lens/`        | L2 (ZK Stack)                       | external-node + postgres                  | [README](lens/README.md)        |
 | Linea               | `linea/`       | L2 (ZK)                             | Besu / Nethermind + Maru                  | [README](linea/README.md)       |
-| Lisk                | `lisk/`        | L2 (OP Stack)                       | op-reth + op-node                         | [README](lisk/README.md)        |
+| Lisk (historical)   | `lisk/`        | L2 (OP Stack, chain shut down)      | op-reth + op-node                         | [README](lisk/README.md)        |
 | Mantle              | `mantle/`      | L2 (OP Stack)                       | mantle-op-geth + mantle-op-node (hash-full) | [README](mantle/README.md)    |
+| Metis               | `metis/`       | L2 (Andromeda)                      | l1dtl + l2geth (hash-full)                | [README](metis/README.md)       |
 | Monad               | `monad/`       | L1                                  | monad-bft + monad-execution + monad-rpc   | [README](monad/README.md)       |
 | Mode                | `mode/`        | L2 (OP Stack / Conduit)             | op-reth + op-node                         | [README](mode/README.md)        |
 | Morph               | `morph/`       | L2 (Optimistic + ZK)                | morph-geth + morph-node                   | [README](morph/README.md)       |
@@ -76,7 +77,7 @@ Not every chain uses every file. Chain data is stored under `$HOME` on the host,
 | Unichain            | `unichain/`    | L2 (OP Stack)                       | op-reth + op-node                         | [README](unichain/README.md)    |
 | Worldchain          | `worldchain/`  | L2 (OP Stack)                       | op-reth + op-node                         | [README](worldchain/README.md)  |
 | XDC                 | `xdc/`         | L1                                  | XDPoSChain (hash-full)                    | [README](xdc/README.md)         |
-| XLayer              | `xlayer/`      | L2 (OP Stack)                       | op-geth + op-node + cdk-erigon (archival) | [README](xlayer/README.md)      |
+| XLayer (deprecated) | `xlayer/`      | L2 (OP Stack)                       | op-geth + op-node + cdk-erigon (archival) | [README](xlayer/README.md)      |
 | XLayer (op-reth)    | `xlayer-reth/` | L2 (OP Stack)                       | xlayer-reth + op-node                     | [README](xlayer-reth/README.md) |
 | Zircuit             | `zircuit/`     | L2 (OP Stack / Conduit)             | conduit-op-reth + op-node                 | [README](zircuit/README.md)     |
 | Zircuit (legacy)    | `zircuit-legacy/` | L2 (OP Stack, pre-Conduit)       | zircuit1/l2-geth (historical RPC)         | [README](zircuit-legacy/README.md) |
@@ -87,7 +88,7 @@ Not every chain uses every file. Chain data is stored under `$HOME` on the host,
 
 | Chain             | Type                  | Execution Client |
 | ----------------- | --------------------- | ---------------- |
-| 0G                | L1                    | 0g-node + 0g-geth |
+| 0G                | L1                    | 0g-reth + 0gchaind |
 | Astar (L1)        | L1                    | —                |
 | Bittensor         | L1                    | —                |
 | Mode              | L2 (OP Stack)         | op-reth + op-node |

@@ -5,9 +5,11 @@
 #
 # Each run:
 #   1. git fetch. Fast-forward only when every new commit touches nothing but
-#      *.md, <dir>/env.template, or files in chain dirs not set up here.
-#      Anything else (scripts/, root files, other files in a chain dir with a
-#      .env) blocks the merge until a human pulls.
+#      *.md, the root .gitignore, <dir>/env.template, files in chain dirs not
+#      set up here, or auto-upgrade.yaml keys that do not change how a chain
+#      set up here is applied. Anything else (the rest of scripts/, other root
+#      files, other files in a chain dir with a .env) blocks the merge until a
+#      human pulls.
 #   2. For every allowlisted apply target set up in this checkout
 #      (<compose_dir>/.env exists), compare each pin var (the YAML `var`) in
 #      env.template with .env. A difference is a pending upgrade.
@@ -35,10 +37,18 @@
 #   ./scripts/auto-apply-if-merged.sh                # all local targets
 #   ./scripts/auto-apply-if-merged.sh aptos katana   # only these targets
 #   ./scripts/auto-apply-if-merged.sh --dry-run      # report every target, change nothing
+#   ./scripts/auto-apply-if-merged.sh --force        # by hand: approve a blocked merge
 #
 # --dry-run fetches but does not merge or apply. It compares against
 # REMOTE/BRANCH (unless the merge is blocked) and also prints targets that are
 # up to date.
+#
+# --force (interactive terminal only, never cron) overrides the file gate of
+# step 1 only: it lists the blocking files, shows the full diff to be merged
+# and asks. On "y" it fast-forwards and re-runs the updated script without
+# --force. Any other answer blocks as usual. Branch, fast-forward and pin
+# checks still apply. With --dry-run it shows the files and diff without
+# asking.
 #
 # Optional:
 #   REMOTE=origin  BRANCH=main
@@ -49,22 +59,30 @@ main() {
   SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd -P)"
   REPO_ROOT="$(cd "${SCRIPT_DIR}/.." && pwd -P)"
   YAML_PY="${SCRIPT_DIR}/lib/auto-upgrade-yaml.py"
-  # Changes under scripts/ block the merge, so this YAML is the reviewed one.
+  # Changes under scripts/ block the merge, except auto-upgrade.yaml edits that
+# leave every set-up chain's apply keys unchanged (yaml_blocking).
   YAML_FILE="${SCRIPT_DIR}/config/auto-upgrade.yaml"
+  # shellcheck source=SCRIPTDIR/lib/compose-project.sh
+  source "${SCRIPT_DIR}/lib/compose-project.sh"
 
   REMOTE="${REMOTE:-origin}"
   BRANCH="${BRANCH:-main}"
 
   DRY_RUN=0
+  FORCE=0
   FILTER=()
   local arg
   for arg in "$@"; do
     case "${arg}" in
       --dry-run) DRY_RUN=1 ;;
+      --force) FORCE=1 ;;
       -*) die "unknown option: ${arg}" ;;
       *) FILTER+=("${arg}") ;;
     esac
   done
+  if [[ "${FORCE}" == "1" && ! -t 0 ]]; then
+    die "--force needs an interactive terminal on stdin; never use it from cron"
+  fi
 
   for cmd in git python3 docker flock; do
     if ! command -v "${cmd}" >/dev/null 2>&1; then
@@ -191,11 +209,33 @@ update_checkout() {
     exit 1
   fi
 
-  local line
+  # Collect first and check the exit status: a failed check must block, not
+  # look like an empty (all-clear) list.
+  local line blocking
+  if ! blocking="$(blocking_files "${local_rev}" "${remote_rev}" </dev/null)"; then
+    deny merge "could not check the files changed in ${local_rev:0:8} → ${remote_rev:0:8}; fix by hand"
+    exit 1
+  fi
+  if [[ -n "${blocking}" && "${FORCE}" == "1" ]] \
+    && confirm_force "${local_rev}" "${remote_rev}" "${blocking}"; then
+    local msg
+    msg="--force: approved by $(id -un): fast-forward ${local_rev:0:8} → ${remote_rev:0:8} with $(grep -c . <<<"${blocking}") blocking file(s)"
+    log "${msg}"
+    if command -v logger >/dev/null 2>&1; then
+      logger -t auto-apply -p user.info -- "${msg} (${REPO_ROOT})" || true
+    fi
+    git merge --ff-only --quiet "${remote_rev}"
+    # Apply with the code just merged. Close the lock first: the new process
+    # takes it again itself (flock -n on a fresh open of the same file).
+    log "re-running the updated script without --force"
+    exec 9>&-
+    exec "${SCRIPT_DIR}/auto-apply-if-merged.sh" "${FILTER[@]}"
+  fi
   while IFS= read -r line; do
+    [[ -n "${line}" ]] || continue
     BLOCKED=1
     deny merge "${REMOTE}/${BRANCH} ${remote_rev:0:8} changes ${line}"
-  done < <(blocking_files "${local_rev}" "${remote_rev}")
+  done <<<"${blocking}"
   if [[ "${BLOCKED}" == "1" ]]; then
     deny merge "not fast-forwarding ${local_rev:0:8} → ${remote_rev:0:8}; review, then git pull --ff-only by hand. Pending pins from ${local_rev:0:8} still apply."
     return 0
@@ -213,22 +253,39 @@ update_checkout() {
 # Prints "<path> (<reason>)" for each file changed between $1 (HEAD) and $2
 # that may not be merged without review. Allowed:
 #   - *.md anywhere
+#   - the repo-root .gitignore, as a regular file (only affects git status)
 #   - <dir>/env.template, as a regular file
 #   - files in a chain dir (has docker-compose.yml at HEAD) with no .env here
+#   - scripts/config/auto-upgrade.yaml, when only check-side keys change for
+#     chains set up here (see yaml_blocking)
 # Chain dirs come from HEAD only, so a new commit cannot turn scripts/ (or any
 # other dir) into a "chain dir" by adding a compose file.
+# Returns non-zero when a check cannot run; the caller then blocks.
 blocking_files() {
   local old="$1" new="$2"
-  local f dir mode
+  local f dir mode changed
+  changed="$(git diff --name-only --no-renames "${old}" "${new}")" || return 1
   while IFS= read -r f; do
+    [[ -n "${f}" ]] || continue
     [[ "${f}" == *.md ]] && continue
+    if [[ "${f}" == ".gitignore" ]]; then
+      mode="$(git ls-tree "${new}" -- "${f}" | awk '{print $1}')" || return 1
+      if [[ -n "${mode}" && "${mode}" != "100644" ]]; then
+        echo "${f} (.gitignore is not a regular file: mode ${mode})"
+      fi
+      continue
+    fi
+    if [[ "${f}" == "scripts/config/auto-upgrade.yaml" ]]; then
+      yaml_blocking "${old}" "${new}" "${f}" || return 1
+      continue
+    fi
     if [[ "${f}" != */* ]]; then
       echo "${f} (repo root file)"
       continue
     fi
     dir="${f%%/*}"
     if [[ "${f}" == "${dir}/env.template" ]]; then
-      mode="$(git ls-tree "${new}" -- "${f}" | awk '{print $1}')"
+      mode="$(git ls-tree "${new}" -- "${f}" | awk '{print $1}')" || return 1
       if [[ -n "${mode}" && "${mode}" != "100644" ]]; then
         echo "${f} (env.template is not a regular file: mode ${mode})"
       fi
@@ -242,7 +299,58 @@ blocking_files() {
       echo "${f} (outside chain dirs)"
       continue
     fi
-  done < <(git diff --name-only --no-renames "${old}" "${new}")
+  done <<<"${changed}"
+}
+
+# --force: list the blocking files ($3, from blocking_files), show the whole
+# diff that would be merged and ask on the terminal. Returns 0 only for y/yes.
+# --dry-run never asks. File names are never used as pathspecs (a name such as
+# ':!scripts' would hide files), and cat -v shows escape sequences in the
+# content as text instead of letting them redraw the terminal.
+confirm_force() {
+  local old="$1" new="$2" blocking="$3" answer line changes
+  local -a pager=(cat)
+  if [[ -t 1 ]] && command -v less >/dev/null 2>&1; then
+    pager=(less)
+  fi
+  # Collect first: quitting the pager early must not look like a failed diff.
+  changes="$(git diff --stat --no-renames "${old}" "${new}" \
+    && git diff --no-renames --no-color "${old}" "${new}")" || return 1
+  {
+    echo "Files that block ${old:0:8} -> ${new:0:8}:"
+    while IFS= read -r line; do
+      echo "  ${line}"
+    done <<<"${blocking}"
+    echo
+    echo "${changes}"
+  } | cat -v | "${pager[@]}" || true
+  [[ "${DRY_RUN}" == "1" ]] && return 1
+  read -r -p "Fast-forward ${old:0:8} → ${new:0:8} including these files? [y/N] " answer || answer=""
+  case "${answer,,}" in
+    y | yes) return 0 ;;
+  esac
+  return 1
+}
+
+# auto-upgrade.yaml is the rulebook new pins are validated against, so a change
+# to it may only merge unreviewed when no chain set up here (compose_dir with a
+# .env) changes an apply-relevant key. Uses the parser at HEAD, never the new one.
+yaml_blocking() {
+  local old="$1" new="$2" f="$3" mode out rc
+  mode="$(git ls-tree "${new}" -- "${f}" | awk '{print $1}')" || return 1
+  if [[ "${mode}" != "100644" ]]; then
+    echo "${f} (not a regular file at ${new:0:8}: mode ${mode:-deleted})"
+    return 0
+  fi
+  rc=0
+  out="$(python3 "${YAML_PY}" apply-view-diff \
+    --old <(git show "${old}:${f}") --new <(git show "${new}:${f}") \
+    --root "${REPO_ROOT}" 2>&1 </dev/null)" || rc=$?
+  if [[ "${rc}" == "1" && -n "${out}" ]] && ! grep -qv '^[A-Za-z0-9_.-]*$' <<<"${out}"; then
+    echo "${f} (apply settings change for: $(paste -sd, <<<"${out}"))"
+  elif [[ "${rc}" != "0" ]]; then
+    echo "${f} (cannot compare: $(tail -n1 <<<"${out:-exit ${rc}}"))"
+  fi
 }
 
 env_value() {
@@ -264,9 +372,23 @@ seen_in_history() {
     | grep -qxF -- "${value}"
 }
 
-# IDs of running containers started from compose dir $1 (working_dir label).
-running_here() {
-  docker ps --quiet --filter "label=com.docker.compose.project.working_dir=$1"
+# IDs of containers of compose file $2 in compose dir $1: working_dir label,
+# the project that file resolves to, and a service defined in that file. Two
+# compose files in one dir (robinhood node + feed relay) never count for each
+# other, even when COMPOSE_PROJECT_NAME in the shared .env merges their
+# projects. Extra docker ps args (e.g. --all) follow. Prints nothing when the
+# project or services cannot be resolved or docker ps fails (never applies).
+containers_here() {
+  local dir="$1" file="$2" project services
+  shift 2
+  project="$(compose_project_name "${dir}" "${file}" 2>/dev/null)" || return 0
+  services="$(compose_services "${dir}" "${file}")" || return 0
+  docker ps "$@" \
+    --filter "label=com.docker.compose.project.working_dir=${dir}" \
+    --filter "label=com.docker.compose.project=${project}" \
+    --format '{{.ID}} {{.Label "com.docker.compose.service"}}' \
+    | awk 'NR == FNR { svc[$0] = 1; next } ($2 in svc) { print $1 }' \
+      <(printf '%s\n' "${services}") - || true
 }
 
 # Prints "apply" when the target should be applied now, "deny" for a security
@@ -277,10 +399,11 @@ check_target() {
   mapfile -t ids < <(python3 "${YAML_PY}" --file "${YAML_FILE}" apply-ids "${target}")
   [[ ${#ids[@]} -gt 0 ]] || return 0
 
-  local AUTO_COMPOSE_DIR="" AUTO_ENV_FILE="" AUTO_VAR=""
+  local AUTO_COMPOSE_DIR="" AUTO_COMPOSE_FILE="" AUTO_ENV_FILE="" AUTO_VAR=""
   # shellcheck disable=SC1090
   eval "$(python3 "${YAML_PY}" --file "${YAML_FILE}" export "${ids[0]}")"
   local compose_path="${REPO_ROOT}/${AUTO_COMPOSE_DIR}"
+  local compose_file="${AUTO_COMPOSE_FILE}"
   local env_file="${compose_path}/.env"
 
   # Not set up from this checkout.
@@ -297,6 +420,14 @@ check_target() {
       continue
     fi
     if [[ -z "${have}" ]]; then
+      # An optional service in a shared compose dir (e.g. the robinhood feed
+      # relay) that was never set up: no var and no containers. Not a deny.
+      if [[ -z "$(containers_here "${compose_path}" "${compose_file}" --all)" ]]; then
+        if [[ "${DRY_RUN}" == "1" ]]; then
+          log "${target}: ${AUTO_VAR} not in .env and no containers; not set up here" >&2
+        fi
+        return 0
+      fi
       deny "${target}" "${AUTO_VAR} is not set in .env; set it up by hand first"
       echo deny
       return 0
@@ -333,8 +464,8 @@ check_target() {
   # Reported once per run by main.
   [[ -f "${STATE_DIR}/failed/${target}" ]] && return 0
 
-  if [[ -z "$(running_here "${compose_path}")" ]]; then
-    log "${target}: not running from ${compose_path}; will apply once it runs" >&2
+  if [[ -z "$(containers_here "${compose_path}" "${compose_file}")" ]]; then
+    log "${target}: not running from ${compose_path}/${compose_file}; will apply once it runs" >&2
     return 0
   fi
 

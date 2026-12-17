@@ -6,10 +6,11 @@ services:
   op-reth:
     image: "${OP_RETH_IMAGE_TAG}"
     container_name: xlayer-mainnet-op-reth
+    cpus: ${CPU_COUNT_LIMIT:-24}
     entrypoint: ["op-reth"]
     ports:
-      - "${RPC_BIND_ADDR}:${HTTP_PORT}:8545"   # HTTP RPC
-      - "${RPC_BIND_ADDR}:${WS_PORT}:8546"   # WebSocket
+      - "${RPC_BIND_ADDR:-127.0.0.1}:${HTTP_PORT}:8545"   # HTTP RPC
+      - "${RPC_BIND_ADDR:-127.0.0.1}:${WS_PORT}:8546"   # WebSocket
       - "${P2P_PORT}:${P2P_PORT}"            # P2P TCP
       - "${P2P_PORT}:${P2P_PORT}/udp"        # P2P UDP
     volumes:
@@ -26,12 +27,12 @@ services:
       - --http.addr=0.0.0.0
       - --http.port=8545
       - --http.corsdomain=*
-      - --http.api=web3,debug,eth,txpool,net,miner
+      - --http.api=web3,eth,txpool,net,miner
       - --ws
       - --ws.addr=0.0.0.0
       - --ws.port=8546
       - --ws.origins=*
-      - --ws.api=debug,eth,txpool,net
+      - --ws.api=eth,txpool,net
       - --authrpc.addr=0.0.0.0
       - --authrpc.port=8552
       - --authrpc.jwtsecret=/jwt.txt
@@ -65,7 +66,7 @@ services:
     networks:
       - xlayer-reth-network
     ports:
-      - "${RPC_BIND_ADDR}:${OP_NODE_RPC_PORT}:9545"
+      - "${RPC_BIND_ADDR:-127.0.0.1}:${OP_NODE_RPC_PORT}:9545"
     volumes:
       - ${HOME}/xlayer-reth-op-node-data:/data
       - ./config/rollup-mainnet.json:/rollup.json

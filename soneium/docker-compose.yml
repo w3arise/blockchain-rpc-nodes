@@ -13,11 +13,11 @@ services:
       - --http
       - --http.addr=0.0.0.0
       - --http.port=8545
-      - --http.api=web3,debug,eth,txpool,net
+      - --http.api=web3,eth,txpool,net
       - --ws
       - --ws.addr=0.0.0.0
       - --ws.port=8546
-      - --ws.api=web3,debug,eth,txpool,net
+      - --ws.api=web3,eth,txpool,net
       - --authrpc.addr=0.0.0.0
       - --authrpc.port=9551
       - --authrpc.jwtsecret=/config/jwt.hex
@@ -30,8 +30,8 @@ services:
       - $HOME/soneium-op-reth-data:/data
       - ./config:/config
     ports:
-      - ${RPC_BIND_ADDR}:${HTTP_PORT}:8545
-      - ${RPC_BIND_ADDR}:${WS_PORT}:8546
+      - ${RPC_BIND_ADDR:-127.0.0.1}:${HTTP_PORT}:8545
+      - ${RPC_BIND_ADDR:-127.0.0.1}:${WS_PORT}:8546
       - ${P2P_PORT}:${P2P_PORT}
       - ${P2P_PORT}:${P2P_PORT}/udp
     restart: unless-stopped
