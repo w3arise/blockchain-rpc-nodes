@@ -93,6 +93,7 @@ Allowlist: [`scripts/config/auto-upgrade.yaml`](scripts/config/auto-upgrade.yaml
 | Sonic | `SONIC_VERSION` | `0xsoniclabs/sonic` | tag-only |
 | Tac | `TACCHAIN_VERSION` | `TacBuild/tacchain` (ignore `-beta` / `-manual` unless requested) | needs-review |
 | Tempo | `TEMPO_IMAGE` | `tempoxyz/tempo` releases `tempo/v*`; `ghcr.io/tempoxyz/tempo` (image tag omits `tempo/v`) | tag-only |
+| Unichain | `OP_RETH_IMAGE`, `OP_NODE_IMAGE` | Shared Superchain (OP Labs). `Uniswap/unichain-node` compose lags; Karst is active (`keep_karst_upgrade_gas`) so stay on op-node v1.19.3+ with a matching op-reth | tag-only |
 | Worldchain | `OP_RETH_IMAGE`, `OP_NODE_IMAGE` | `worldcoin/world-chain` releases (`ghcr.io/worldcoin/world-chain`, tags `v*`); op-node is the stock OP Labs image | op-node tag-only; `world-chain` image manual (not in auto-upgrade) |
 | XDC | `XDC_VERSION` | `XinFinOrg/XDPoSChain` (ignore `*-testnet`) | needs-review |
 | XLayer (deprecated) | `OP_STACK_IMAGE_TAG`, `OP_GETH_IMAGE_TAG`, `ERIGON_VERSION` | Deprecated: upstream `okx/op-geth` is archived and end-of-support, so no further bumps. Use XLayer (op-reth) | deprecated |
@@ -116,7 +117,8 @@ Allowlist: [`scripts/config/auto-upgrade.yaml`](scripts/config/auto-upgrade.yaml
 - **EigenDA v2** releases are on `Layr-Labs/eigenda`, not the archived proxy repo.
 - **Nitro Orbit** (ApeChain, Plume) may require a vendor tag (`apechain-v3.12.4-*` / older `apechain-3.9.9`, `*-validator`).
 - **Monad** APT `MONAD_VERSION`. Release-specific steps (TrieDB timeline, testnet-only builds) stay in that release’s [upgrade instructions](https://docs.monad.xyz/node-ops/upgrade-instructions) and in the pin PR.
-- **op-node v1.19.2** is below the Mode/Metal/Zora Karst gas-config floor (`v1.19.3+`) for built-in `--network` configs.
+- **op-node v1.19.2** is below the Mode/Metal/Zora Karst gas-config floor (`v1.19.3+`) for built-in `--network` configs. Unichain has the same `keep_karst_upgrade_gas` flag.
+- **Unichain** uses stock OP Labs images (`--chain=unichain` / `OP_NODE_NETWORK=unichain-mainnet`). `Uniswap/unichain-node` still documents op-geth and pins older images.
 - **Nitro** series jumps need a [notes check](AUTO_UPGRADES.md#agent-release-notes-check); they can be **pin-only** when notes are image/binary-only. Cold-copy / backup the datadir only when Offchain Labs release notes or docs say one-way / cannot downgrade (historically **3.8 / 3.10**). Do not recommend a backup on every minor jump. Arbitrum One replica is allowlisted for **`v3.12.*` patches** (`image_tag_from: release_body`); series-jump PRs use `allow_series_jump`. See `arbitrum/README.md`.
 - **Pharos** image and `bin/VERSION` must stay paired (`./configure.sh` refreshes `mainnet.version`). v0.16 monitoring keys are `storage_cetina_*` (was `pamir_cetina_*`); this repo’s `pharos.conf` has no `monitor_config`. See `pharos/README.md`.
 - **Mova (61901)** genesis sync stays on `movachain/movan-syncnode:v0.0.1` (commit `6f0cc05`, linux/amd64 only) until a newer tag's release notes say it can sync from height 0. Chain **61900** uses `movachain/mainnet-syncnode` (different network). Vendor supervisord uses `--pruning=nothing`; compose overrides to `syncable`. Config: `movad init` + `patch-config.sh` (no vendored full `config.toml`); genesis downloaded at init (checksum in `init-database.sh`). Gas cap in `noderpc.toml`, not geth-style flags. No separate official node-run doc for 61901 in repo links — image, explorer, and snapshot host only.
