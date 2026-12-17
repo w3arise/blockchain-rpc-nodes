@@ -7,7 +7,7 @@
 # l2-eth-api-endpoint = { endpoint = "please provide an L2 RPC endpoint here" }
 
 [persistence]
-data-path = "/tmp/maru-db"
+data-path = "/tmp/maru-db/data"
 private-key-path = "/tmp/maru-db/private-key"
 
 [p2p]
