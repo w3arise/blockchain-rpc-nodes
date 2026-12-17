@@ -13,6 +13,7 @@ source "${SCRIPT_DIR}/lib.sh"
 require_root
 load_env "${SCRIPT_DIR}"
 env_require MONAD_VERSION
+env_require MONAD_SERVICES_VERSION
 
 mkdir -p /etc/apt/keyrings
 
@@ -35,9 +36,11 @@ apt install -y curl nvme-cli aria2 jq
 
 DEBIAN_FRONTEND=noninteractive apt install -y --reinstall \
   "monad=${MONAD_VERSION}" \
+  "monad-services=${MONAD_SERVICES_VERSION}" \
   --allow-downgrades --allow-change-held-packages
 
-apt-mark hold monad
+apt-mark hold monad monad-services
 
-echo "installed monad=${MONAD_VERSION}"
+echo "installed monad=${MONAD_VERSION} monad-services=${MONAD_SERVICES_VERSION}"
+dpkg-query -W monad monad-services
 monad-rpc -V

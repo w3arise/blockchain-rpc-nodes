@@ -57,6 +57,13 @@ sed_inplace "s|^node_name = .*|node_name = \"${NODE_NAME}\"|" \
 sed_inplace "s|^beneficiary = .*|beneficiary = \"${BENEFICIARY}\"|" \
   "${MONAD_HOME}/monad-bft/config/node.toml"
 
+# v0.17.0 rejects unknown keys; MF full-node toml may still ship this removed setting.
+if grep -q '^deterministic_raptorcast_rollout' "${MONAD_HOME}/monad-bft/config/node.toml"; then
+  sed_inplace '/^deterministic_raptorcast_rollout/d' \
+    "${MONAD_HOME}/monad-bft/config/node.toml"
+  echo "removed deterministic_raptorcast_rollout from node.toml"
+fi
+
 chown -R monad:monad "${MONAD_HOME}"
 
 echo ""
