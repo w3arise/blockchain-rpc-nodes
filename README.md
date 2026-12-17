@@ -49,6 +49,7 @@ Not every chain uses every file. Chain data is stored under `$HOME` on the host,
 | Hedera              | `hedera/`      | L1 (Hashgraph / EVM)                | JSON-RPC Relay + Mirror Node              | [README](hedera/README.md)      |
 | Hemi                | `hemi/`        | L2 (OP Stack / Bitcoin)             | hemi op-geth + op-node + bssd             | [README](hemi/README.md)        |
 | Hyperliquid         | `hyperliquid/` | L1                                  | hl-visor (non-validator)                  | [README](hyperliquid/README.md) |
+| Ink                 | `ink/`         | L2 (OP Stack / Superchain)          | op-reth + op-node                         | [README](ink/README.md)         |
 | Kaia                | `kaia/`        | L1                                  | ken (Endpoint Node)                       | [README](kaia/README.md)        |
 | Katana              | `katana/`      | L2 (OP Stack / Agglayer CDK)        | conduit-op-reth + op-node                 | [README](katana/README.md)      |
 | Lens                | `lens/`        | L2 (ZK Stack)                       | external-node + postgres                  | [README](lens/README.md)        |
