@@ -62,4 +62,4 @@ Non-sequencer nodes forward via `SEQ_BRIDGE_URL=https://andromeda.metis.io`.
 
 Stop compose, copy image pins from `env.template` into `.env`, `docker compose pull`, `./configure.sh`, `docker compose up -d`. Bump **dtl and l2geth together** when Metis publishes paired releases in [metis-ansible](https://github.com/MetisProtocol/metis-ansible).
 
-Pins: `metisdao/dtl:v0.2.6`, `metisdao/l2geth:v0.3.9`.
+Pins: `metisdao/dtl:v0.2.6`, `metisdao/l2geth:v0.3.12`.
