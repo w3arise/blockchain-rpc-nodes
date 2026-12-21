@@ -6,8 +6,14 @@
 #
 # Config (default /etc/blockchain-nodes.conf), one checkout per line:
 #
+#   # user
 #   # user:repo_path
-#   <user>:/home/<user>/blockchain-rpc-nodes
+#   <user>
+#   <user>:/other/path/blockchain-rpc-nodes
+#
+# A bare <user> (or <user>:) uses that account's home from the passwd
+# database plus /blockchain-rpc-nodes. An explicit repo_path still wins.
+# Root's $HOME is not used.
 #
 # The per-checkout script finds the chains itself (<compose_dir>/.env present
 # and containers running from that checkout), so no chain list is needed.
@@ -90,6 +96,15 @@ root_only() {
   local uid mode
   read -r uid mode < <(stat -L -c '%u %a' "$1")
   [[ "${uid}" == "0" ]] && (( (8#${mode} & 8#022) == 0 ))
+}
+
+# Passwd home for user. Empty when the account has no absolute home.
+user_home() {
+  local user="$1" entry home
+  entry="$(getent passwd "${user}")" || return 1
+  IFS=: read -r _ _ _ _ _ home _ <<<"${entry}"
+  [[ -n "${home}" && "${home}" == /* ]] || return 1
+  printf '%s\n' "${home}"
 }
 
 # Fast-forward one checkout as its owner (dispatcher-owned; does not need a
@@ -286,6 +301,14 @@ while IFS=: read -r -u 3 user repo || [[ -n "${user}" ]]; do
     deny "${user}: uid 0; checkouts never run as root"
     failed+=("${user}:${repo}")
     continue
+  fi
+  if [[ -z "${repo}" ]]; then
+    if ! home="$(user_home "${user}")"; then
+      deny "${user}: no absolute home directory for default checkout"
+      failed+=("${user}")
+      continue
+    fi
+    repo="${home}/blockchain-rpc-nodes"
   fi
   script="${repo}/scripts/auto-apply-if-merged.sh"
   if [[ ! -x "${script}" ]]; then

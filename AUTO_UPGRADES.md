@@ -411,7 +411,7 @@ journalctl -t auto-apply --since today          # denies and errors
 
 Start compose from the checkout path itself (not a symlinked path) so the `working_dir` label matches.
 
-Several users on one host: one crontab per user, or [`scripts/auto-apply-dispatcher.sh`](scripts/auto-apply-dispatcher.sh) from root cron or by hand. The dispatcher reads `/etc/blockchain-nodes.conf` (`user:repo_path` per line), checks that the user owns `.git`, and runs the script once per checkout via `runuser -l`. Each checkout fetches as its own user. Nothing runs git as root.
+Several users on one host: one crontab per user, or [`scripts/auto-apply-dispatcher.sh`](scripts/auto-apply-dispatcher.sh) from root cron or by hand. The dispatcher reads `/etc/blockchain-nodes.conf`, one checkout per line. A bare `user` (or `user:`) uses that account’s home from the passwd database plus `/blockchain-rpc-nodes`. `user:repo_path` overrides the path when the checkout is elsewhere. It checks that the user owns `.git`, and runs the script once per checkout via `runuser -l`. Each checkout fetches as its own user. Nothing runs git as root.
 
 Root must never run the copy inside a user's checkout: that user could edit it and get root. Install a root-owned copy and run that:
 
