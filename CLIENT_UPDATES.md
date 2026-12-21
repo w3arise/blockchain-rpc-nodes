@@ -130,5 +130,5 @@ Allowlist: [`scripts/config/auto-upgrade.yaml`](scripts/config/auto-upgrade.yaml
 - Keep `GAS_CAP=600000000` unless the chain requires otherwise.
 - OP Stack: bump op-reth and op-node together when release notes require it; refresh Conduit genesis/rollup/bootnodes if the chain is Conduit.
 - Nitro: PathDB archive defaults unchanged (`STATE_SCHEME=path`, `STATE_HISTORY=0` + archive flag) unless the user asked for pruned.
-- Do not mix `--chain=<preset>` vs genesis file on an existing op-reth datadir (`AGENTS.md`).
+- Do not mix `--chain=<preset>` vs genesis file on an existing op-reth datadir ([`docs/op-stack.md`](docs/op-stack.md)).
 - Tag-only pins: land the bump as a PR (never push to `main`); after merge, hosts run `./scripts/apply-tag-only.sh <chain>` (do not re-run `configure.sh` to pick up the pin).

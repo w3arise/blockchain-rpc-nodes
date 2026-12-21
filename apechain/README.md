@@ -12,7 +12,7 @@ PathDB pruned replica: `"archive": false` in `config/nodeConfig.json`.
 
 For archive mode, set `"archive": true` and `"state-history": 0` in `config/nodeConfig.json` (much larger disk).
 
-**Do not set `state-history` to a non-zero value** on an existing archive datadir or after restoring an archive snapshot — Nitro prunes history immediately. See [AGENTS.md](../AGENTS.md#arbitrum-nitro-pathdb--pbss).
+**Do not set `state-history` to a non-zero value** on an existing archive datadir or after restoring an archive snapshot — Nitro prunes history immediately. See [docs/nitro.md](../docs/nitro.md#arbitrum-nitro-pathdb--pbss).
 
 ## Datadir permissions
 

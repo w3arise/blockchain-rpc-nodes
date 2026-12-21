@@ -403,4 +403,4 @@ You **cannot** turn a pruned Conduit snapshot into a full archive with a config 
 - [reth — stage run tx-lookup](https://reth.rs/cli/reth/stage/run/)
 - [reth — db stage-checkpoints / prune-checkpoints](https://reth.rs/cli/reth/db/stage-checkpoints/get/)
 
-Related repo docs: [`AGENTS.md`](../AGENTS.md) (OP Stack architecture, ports, JWT, Conduit bootnodes).
+Related repo docs: [`op-stack.md`](op-stack.md) (OP Stack architecture, ports, JWT, Conduit bootnodes).
