@@ -119,6 +119,15 @@ fetch_release_body() {
   python3 -c 'import json,sys; print(json.load(sys.stdin).get("body") or "")' <<<"${json}"
 }
 
+# The one tag the chain's official compose file pins for IMAGE_PREFIX.
+fetch_compose_tag() {
+  local repo="$1"
+  local path="$2"
+  local prefix="$3"
+  curl -fsSL --max-time 30 "https://raw.githubusercontent.com/${repo}/HEAD/${path}" \
+    | python3 "${YAML_PY}" compose-image-tag --image-prefix "${prefix}"
+}
+
 resolve_pin_tag() {
   local git_tag="$1"
   if [[ "${AUTO_IMAGE_TAG_FROM:-}" == "release_body" ]]; then
@@ -175,7 +184,13 @@ restore_write() {
 release_notes_url() {
   local repo="$1"
   local tag="$2"
+  local compose_path="${3:-}"
   local encoded
+  # compose_file rows have no release: link the file's history.
+  if [[ -n "${compose_path}" ]]; then
+    printf 'https://github.com/%s/commits/HEAD/%s' "${repo}" "${compose_path}"
+    return 0
+  fi
   encoded="$(python3 -c 'import urllib.parse, sys; print(urllib.parse.quote(sys.argv[1], safe=""))' "${tag}")"
   printf 'https://github.com/%s/releases/tag/%s' "${repo}" "${encoded}"
 }
@@ -303,7 +318,7 @@ for chain_id in "${CHAIN_IDS[@]}"; do
   unset AUTO_IMAGE_TAG_FROM AUTO_CHAIN_LINKS AUTO_EXCLUDE \
     AUTO_HEALTH_PATH AUTO_HEALTH_PORT_VAR AUTO_HEALTH_BIND_VAR \
     AUTO_STRIP_GIT_PREFIX AUTO_APPLY_GROUP AUTO_IMAGE_TAG_SUFFIX \
-    AUTO_COMPOSE_BUILD AUTO_PIN_TAG_PREFIX AUTO_ALLOW_SERIES_JUMP
+    AUTO_COMPOSE_BUILD AUTO_PIN_TAG_PREFIX AUTO_ALLOW_SERIES_JUMP AUTO_SOURCE_PATH AUTO_TAG_PREFIX
   # shellcheck disable=SC1090
   eval "$(python3 "${YAML_PY}" --file "${YAML_FILE}" export "${chain_id}")"
 
@@ -322,15 +337,24 @@ for chain_id in "${CHAIN_IDS[@]}"; do
     continue
   fi
 
-  if [[ "${AUTO_SOURCE_TYPE}" != "github_releases" ]]; then
-    echo "ERROR: unsupported source_type ${AUTO_SOURCE_TYPE} for ${chain_id}" >&2
-    exit 1
-  fi
-
-  tags_raw="$(fetch_tags "${AUTO_SOURCE_REPO}" "${AUTO_TAG_PREFIX}")" || {
-    echo "ERROR: failed to list tags from ${AUTO_SOURCE_REPO}" >&2
-    exit 1
-  }
+  case "${AUTO_SOURCE_TYPE}" in
+    github_releases)
+      tags_raw="$(fetch_tags "${AUTO_SOURCE_REPO}" "${AUTO_TAG_PREFIX}")" || {
+        echo "ERROR: failed to list tags from ${AUTO_SOURCE_REPO}" >&2
+        exit 1
+      }
+      ;;
+    compose_file)
+      tags_raw="$(fetch_compose_tag "${AUTO_SOURCE_REPO}" "${AUTO_SOURCE_PATH}" "${AUTO_IMAGE_PREFIX}")" || {
+        echo "ERROR: cannot read the ${AUTO_IMAGE_PREFIX} pin from ${AUTO_SOURCE_REPO} ${AUTO_SOURCE_PATH}" >&2
+        exit 1
+      }
+      ;;
+    *)
+      echo "ERROR: unsupported source_type ${AUTO_SOURCE_TYPE} for ${chain_id}" >&2
+      exit 1
+      ;;
+  esac
   mapfile -t tags < <(
     printf '%s\n' "${tags_raw}" \
       | python3 "${YAML_PY}" "${FILTER_CMD}" --current "${current_tag}" \
@@ -341,6 +365,12 @@ for chain_id in "${CHAIN_IDS[@]}"; do
   if [[ "${#tags[@]}" -eq 0 ]]; then
     if [[ "${SERIES_JUMP}" -eq 1 ]]; then
       echo "  latest: (no newer major.minor on this lead)"
+      echo
+      continue
+    fi
+    # A compose file pins one tag; outside the series (or excluded) is a manual bump.
+    if [[ "${AUTO_SOURCE_TYPE}" == "compose_file" ]]; then
+      echo "  latest: (${AUTO_SOURCE_REPO} pins ${tags_raw}, outside ${series}.* or excluded; manual)"
       echo
       continue
     fi
@@ -375,7 +405,7 @@ for chain_id in "${CHAIN_IDS[@]}"; do
   fi
   echo
   BUMPS=$((BUMPS + 1))
-  SUMMARY+=("${chain_id}"$'\t'"${current_tag}"$'\t'"${latest_tag}"$'\t'"$(release_notes_url "${AUTO_SOURCE_REPO}" "${latest_git_tag}")")
+  SUMMARY+=("${chain_id}"$'\t'"${current_tag}"$'\t'"${latest_tag}"$'\t'"$(release_notes_url "${AUTO_SOURCE_REPO}" "${latest_git_tag}" "${AUTO_SOURCE_PATH:-}")")
 
   if [[ "${WRITE}" -eq 1 ]]; then
     set_env_value "${env_path}" "${AUTO_VAR}" "${latest_image}"
