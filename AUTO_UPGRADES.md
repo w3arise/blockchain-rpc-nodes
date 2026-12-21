@@ -252,7 +252,7 @@ flowchart TD
 
 Pieces:
 
-- [`scripts/check-auto-upgrades.sh`](scripts/check-auto-upgrades.sh) — reads each YAML row, lists GitHub tags, drops `-rc` / `-alpha` / …, writes the pin if upstream is newer. Default: same-series only. `--series-jump`: newest stable tag on a higher `major.minor` for rows with `allow_series_jump: true`. When `image_tag_from: release_body` (Arbitrum), the pin is the docker tag named in that git tag’s release body.
+- [`scripts/check-auto-upgrades.sh`](scripts/check-auto-upgrades.sh) — reads each YAML row, lists GitHub tags, drops `-rc` / `-alpha` / …, writes the pin if upstream is newer. Default: same-series only. `--series-jump`: newest stable tag on a higher `major.minor` for rows with `allow_series_jump: true`. When `image_tag_from: release_body` (Arbitrum), the pin is the docker tag named in that git tag’s release body. A row whose upstream check fails (tag listing, compose parse, release-body parse) is skipped and the run continues: the PR body lists it under **Rows skipped** and CI emits a `::warning::`. With no bump to put in a PR, the run exits 1 instead, so the failure is not lost. The check keeps no state: a row that stays broken is reported again every run.
 - [`.github/workflows/auto-upgrade.yml`](.github/workflows/auto-upgrade.yml) — weekly + manual; **two jobs**, **no auto-merge**. Each job writes its bump table (`Chain` / `From` / `To` / `Release notes`) into the PR body. **Release notes** links to the GitHub release for the new tag. Before merge, run the [agent notes check](#agent-release-notes-check) (or read the notes yourself).
 - Fail closed: if `--write` touches anything other than the pin line and the CHAIN_LINKS version URL, it restores and exits.
 

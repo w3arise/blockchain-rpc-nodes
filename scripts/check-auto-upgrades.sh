@@ -12,7 +12,9 @@
 # Default mode: latest stable tag on the currently pinned major.minor.
 # --series-jump: latest stable tag on a newer major.minor (same lead text),
 # only for rows with allow_series_jump: true. Exit 1 when bumps exist and
-# --write was not passed (CI uses that to decide whether to open a PR).
+# --write was not passed (CI uses that to decide whether to open a PR), and
+# also when a row's upstream check failed and nothing bumped (a row failure
+# otherwise only skips that row and is listed in the PR body).
 #
 # When AUTO_UPGRADE_PR_BODY is set and upgrades exist, write a markdown PR
 # body (table of chain / from / to / release notes) to that path. The GitHub
@@ -136,7 +138,7 @@ resolve_pin_tag() {
     body="$(fetch_release_body "${AUTO_SOURCE_REPO}" "${git_tag}")" || return 1
     printf '%s' "${body}" | python3 "${YAML_PY}" docker-tag-from-body \
       --image-prefix "${AUTO_IMAGE_PREFIX}" --git-tag "${git_tag}" \
-      --suffix="${AUTO_IMAGE_TAG_SUFFIX:-}"
+      --suffix="${AUTO_IMAGE_TAG_SUFFIX:-}" || return 1
     return 0
   fi
   python3 "${YAML_PY}" pin-form "${git_tag}" --strip-prefix "${AUTO_STRIP_GIT_PREFIX:-}" \
@@ -231,6 +233,10 @@ write_pr_body() {
       echo "Merge is the human gate that the series is still tag-only. This workflow does not auto-merge."
       echo "Series jumps (newer major.minor), when any, are a separate PR on \`auto-upgrade/series-jump\`."
     fi
+    if [[ "${#ROW_ERRORS[@]}" -gt 0 ]]; then
+      echo
+      row_errors_md
+    fi
     echo
     echo "After merge, hosts apply with \`./scripts/apply-tag-only.sh <id>\`"
     echo "for each bumped chain (\`scripts/config/auto-upgrade.yaml\`)."
@@ -310,6 +316,30 @@ fi
 BEFORE_FILES="$(git diff --name-only || true)"
 BUMPS=0
 SUMMARY=()
+ROW_ERRORS=()
+
+# An upstream failure for one row (listing, parsing, resolving) skips that row
+# and the run goes on. The PR body lists the skipped rows; with no bump to put
+# in a PR the run fails, so the error is not lost.
+row_error() {
+  local msg="${chain_id}: $1"
+  ROW_ERRORS+=("${msg}")
+  echo "  ERROR: $1" >&2
+  if [[ -n "${GITHUB_ACTIONS:-}" ]]; then
+    echo "::warning title=auto-upgrade row skipped::${msg}"
+  fi
+}
+
+row_errors_md() {
+  if [[ "${#ROW_ERRORS[@]}" -eq 0 ]]; then
+    return 0
+  fi
+  echo "### Rows skipped"
+  echo
+  echo "The upstream check failed for these rows, so they were not checked this run:"
+  echo
+  printf -- '- %s\n' "${ROW_ERRORS[@]}"
+}
 
 echo "Tag-only auto-upgrade check (${MODE_LABEL})"
 echo
@@ -340,14 +370,16 @@ for chain_id in "${CHAIN_IDS[@]}"; do
   case "${AUTO_SOURCE_TYPE}" in
     github_releases)
       tags_raw="$(fetch_tags "${AUTO_SOURCE_REPO}" "${AUTO_TAG_PREFIX}")" || {
-        echo "ERROR: failed to list tags from ${AUTO_SOURCE_REPO}" >&2
-        exit 1
+        row_error "failed to list tags from ${AUTO_SOURCE_REPO}"
+        echo
+        continue
       }
       ;;
     compose_file)
       tags_raw="$(fetch_compose_tag "${AUTO_SOURCE_REPO}" "${AUTO_SOURCE_PATH}" "${AUTO_IMAGE_PREFIX}")" || {
-        echo "ERROR: cannot read the ${AUTO_IMAGE_PREFIX} pin from ${AUTO_SOURCE_REPO} ${AUTO_SOURCE_PATH}" >&2
-        exit 1
+        row_error "cannot read the ${AUTO_IMAGE_PREFIX} pin from ${AUTO_SOURCE_REPO} ${AUTO_SOURCE_PATH}"
+        echo
+        continue
       }
       ;;
     *)
@@ -374,14 +406,16 @@ for chain_id in "${CHAIN_IDS[@]}"; do
       echo
       continue
     fi
-    echo "ERROR: no same-series tags for ${chain_id} from ${AUTO_SOURCE_REPO}" >&2
-    exit 1
+    row_error "no same-series tags from ${AUTO_SOURCE_REPO}"
+    echo
+    continue
   fi
 
   latest_git_tag="${tags[-1]}"
   latest_tag="$(resolve_pin_tag "${latest_git_tag}")" || {
-    echo "ERROR: failed to resolve pin tag for ${chain_id} from ${latest_git_tag}" >&2
-    exit 1
+    row_error "failed to resolve the pin tag from the latest release"
+    echo
+    continue
   }
   latest_image="${AUTO_IMAGE_PREFIX}${latest_tag}"
   latest_series="$(python3 "${YAML_PY}" series "${latest_tag}")"
@@ -417,6 +451,11 @@ for chain_id in "${CHAIN_IDS[@]}"; do
   fi
 done
 
+if [[ "${BUMPS}" -eq 0 && "${#ROW_ERRORS[@]}" -gt 0 ]]; then
+  row_errors_md
+  exit 1
+fi
+
 if [[ "${BUMPS}" -eq 0 ]]; then
   if [[ "${SERIES_JUMP}" -eq 1 ]]; then
     echo "No forward series jumps for allow_series_jump rows."
@@ -428,6 +467,10 @@ fi
 
 echo "Upgrades (${MODE_LABEL}):"
 bump_table_md
+if [[ "${#ROW_ERRORS[@]}" -gt 0 ]]; then
+  echo
+  row_errors_md
+fi
 write_pr_body
 
 if [[ "${WRITE}" -eq 0 ]]; then
