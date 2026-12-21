@@ -57,3 +57,6 @@ target/
 target-native/
 .dockerignore
 !hedera/.dockerignore
+
+# Agent worktrees (Claude Code)
+.claude/worktrees/
