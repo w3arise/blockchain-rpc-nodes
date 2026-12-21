@@ -16,7 +16,7 @@ On an empty datadir the image creates the genesis block itself, so there is no i
 
 ## Snapshot
 
-`./restore-snapshot.sh` downloads the full-node snapshot (`SNAPSHOT_URL`), listed in the official [chain data snapshots](https://docs.viction.xyz/masternode/chain-data-snapshots) page, and moves it into `$HOME/viction-data`. The archive is more than 1 TB and stays in `$HOME/viction-snapshot-tmp`, so plan space for the archive plus the extracted database. Set `SNAPSHOT_TMPDIR` to stage elsewhere on the same volume.
+`./restore-snapshot.sh` downloads the full-node snapshot (`SNAPSHOT_URL`), listed in the official [chain data snapshots](https://docs.viction.xyz/masternode/chain-data-snapshots) page, and moves it into `$HOME/viction-data`. The archive is about 1.6 TB and stays in `$HOME/viction-snapshot-tmp`, so plan space for the archive plus the extracted database. Set `SNAPSHOT_TMPDIR` to stage elsewhere on the same volume.
 
 An archive snapshot is listed on the same page. Use it only with `GC_MODE=archive`.
 
@@ -43,6 +43,6 @@ Copy `VICTION_IMAGE` from `env.template` into `.env`, then `docker compose pull 
 
 ## Testnet
 
-For the testnet (chain ID 89), set the values at the end of `env.template`. `BOOTNODES` is required there: without it the client uses the mainnet bootnodes.
+For the testnet (chain ID 89), set the values at the end of `env.template` and use a separate `HOST_DATADIR`. `BOOTNODES` is required ([official list](https://docs.viction.xyz/general/network-information/viction-testnet)): without it the client uses the mainnet bootnodes.
 
 Docs: [Run a full node](https://docs.viction.xyz/masternode/run-a-full-node) · [Mainnet information](https://docs.viction.xyz/general/network-information/viction-mainnet) · [BuildOnViction/victionchain](https://github.com/BuildOnViction/victionchain)
