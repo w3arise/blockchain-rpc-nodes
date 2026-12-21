@@ -461,7 +461,7 @@ chains:
   # Optional feed relay (robinhood/docker-compose.relay.yml, own compose
   # project). No apply_group: it upgrades and restarts apart from the node.
   # No suffix, like the node rows: CI writes the image the release body names
-  # (plain or a hand-set -stripped pin; same contents, -stripped lacks debug symbols).
+  # (plain, else -stripped when the notes name only that; -stripped lacks debug symbols).
   - id: robinhood-feed-relay
     class: tag-only
     allow_series_jump: true
