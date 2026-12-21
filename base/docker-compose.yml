@@ -1,0 +1,75 @@
+services:
+  base-reth-node:
+    image: ${BASE_NODE_IMAGE}
+    container_name: base-reth-node
+    ports:
+      - ${RPC_BIND_ADDR:-127.0.0.1}:${HTTP_PORT}:8545
+      - ${RPC_BIND_ADDR:-127.0.0.1}:${WS_PORT}:8546
+      - ${P2P_PORT}:${P2P_PORT}
+      - ${P2P_PORT}:${P2P_PORT}/udp
+    volumes:
+      - ${HOST_DATADIR:-$HOME/base-reth-data}:/data
+      - ./config:/config:ro
+    environment:
+      RETH_EXTRA_FLAGS: ${RETH_EXTRA_FLAGS:-}
+    entrypoint: ["/bin/sh", "-c", 'exec ./base-reth-node "$$@" $$RETH_EXTRA_FLAGS', "base-reth-node"]
+    command:
+      - node
+      - --chain=${RETH_CHAIN}
+      - --storage.v2
+      - --datadir=/data
+      - --rollup.sequencer-http=${RETH_SEQUENCER_HTTP}
+      - --disable-tx-gossip
+      - --http
+      - --http.addr=0.0.0.0
+      - --http.port=8545
+      - --http.api=${HTTP_API:-web3,eth,txpool,net}
+      - --ws
+      - --ws.addr=0.0.0.0
+      - --ws.port=8546
+      - --ws.api=${WS_API:-web3,eth,txpool,net}
+      - --authrpc.addr=0.0.0.0
+      - --authrpc.port=9551
+      - --authrpc.jwtsecret=/config/jwt.hex
+      - --rpc.gascap=${GAS_CAP}
+      - --nat=extip:${EXT_IP}
+      - --port=${P2P_PORT}
+      - --discovery.addr=0.0.0.0
+      - --discovery.port=${P2P_PORT}
+      - --discovery.v5.port=${P2P_PORT}
+    restart: unless-stopped
+    stop_grace_period: 120s
+    networks:
+      - base-network
+
+  base-consensus:
+    image: ${BASE_NODE_IMAGE}
+    container_name: base-consensus
+    entrypoint: ["./base-consensus"]
+    command:
+      - node
+    env_file: .env
+    environment:
+      BASE_NODE_P2P_ADVERTISE_IP: ${EXT_IP}
+      BASE_NODE_P2P_ADVERTISE_TCP_PORT: ${CONSENSUS_P2P_PORT}
+      BASE_NODE_P2P_ADVERTISE_UDP_PORT: ${CONSENSUS_P2P_PORT}
+      BASE_NODE_P2P_LISTEN_TCP_PORT: ${CONSENSUS_P2P_PORT}
+      BASE_NODE_P2P_LISTEN_UDP_PORT: ${CONSENSUS_P2P_PORT}
+    ports:
+      - ${RPC_BIND_ADDR:-127.0.0.1}:${CONSENSUS_RPC_PORT}:9545
+      - ${CONSENSUS_P2P_PORT}:${CONSENSUS_P2P_PORT}
+      - ${CONSENSUS_P2P_PORT}:${CONSENSUS_P2P_PORT}/udp
+    volumes:
+      - ${HOST_CONSENSUS_DATADIR:-$HOME/base-consensus-data}:/data
+      - ./config:/config:ro
+    restart: unless-stopped
+    stop_grace_period: 120s
+    depends_on:
+      base-reth-node:
+        condition: service_started
+    networks:
+      - base-network
+
+networks:
+  base-network:
+    driver: bridge
