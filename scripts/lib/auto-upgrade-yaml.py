@@ -316,24 +316,21 @@ def pin_problem(chain: dict, current: str, new: str) -> str:
 def docker_tag_from_release_body(
     body: str, image_prefix: str, git_tag: str, suffix: str = ""
 ) -> str:
-    """Nitro-style pin: git tag v3.11.3, docker tag v3.11.3-<hash> (optional -validator)."""
+    """Nitro-style pin: git tag v3.11.3, docker tag v3.11.3-<hash> (optional -validator).
+
+    Without a suffix: the plain tag, else the -stripped tag when the notes name only that.
+    """
     hash_tag = r"(v\d+\.\d+\.\d+-[0-9a-f]+)"
-    if suffix:
-        pattern = re.compile(
-            re.escape(image_prefix) + hash_tag + re.escape(suffix) + r"(?![\w-])"
+
+    def named(sfx: str) -> list[str]:
+        pattern = re.compile(re.escape(image_prefix) + hash_tag + re.escape(sfx) + r"(?![\w-])")
+        return sorted(
+            {t + sfx for t in pattern.findall(body) if t.startswith(git_tag + "-")}
         )
-        found = sorted(
-            {
-                tag + suffix
-                for tag in pattern.findall(body)
-                if tag.startswith(git_tag + "-")
-            }
-        )
-    else:
-        pattern = re.compile(re.escape(image_prefix) + hash_tag + r"(?![\w-])")
-        found = sorted(
-            {tag for tag in pattern.findall(body) if tag.startswith(git_tag + "-")}
-        )
+
+    # An explicit suffix is taken as is. Otherwise prefer the plain tag; some
+    # releases (v3.12.0) publish and name only the -stripped image.
+    found = named(suffix) if suffix else (named("") or named("-stripped"))
     if len(found) != 1:
         raise SystemExit(
             f"expected one docker tag for {git_tag} in release body, found {found!r}"
