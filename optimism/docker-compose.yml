@@ -10,7 +10,9 @@ services:
     volumes:
         - ${HOST_DATADIR:-$HOME/optimism-op-reth-data}:/data
         - ./config:/config
-    entrypoint: ["op-reth"]
+    environment:
+      OP_RETH_EXTRA_FLAGS: ${OP_RETH_EXTRA_FLAGS:-}
+    entrypoint: ["/bin/sh", "-c", 'exec op-reth "$$@" $$OP_RETH_EXTRA_FLAGS', "op-reth"]
     command:
       - node
       - --chain=optimism
@@ -22,7 +24,7 @@ services:
       - --http
       - --http.addr=0.0.0.0
       - --http.port=8545
-      - --http.api=web3,eth,txpool,net
+      - --http.api=${HTTP_API:-web3,eth,txpool,net}
       - --ws
       - --ws.addr=0.0.0.0
       - --ws.port=8546
