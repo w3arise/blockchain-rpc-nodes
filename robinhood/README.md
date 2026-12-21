@@ -42,7 +42,7 @@ docker compose -f docker-compose.relay.yml up -d
 
 On an existing `.env`, first copy the `FEED_RELAY_*` keys from `env.template`. To feed the node from the relay, set `FEED_URLS=ws://127.0.0.1:9642` in `.env` (or add it to the list) and recreate the node.
 
-Same-series relay patches are **tag-only** and apply apart from the node: `./scripts/apply-tag-only.sh robinhood-feed-relay`. A `COMPOSE_PROJECT_NAME` in `.env` also renames the relay project (it overrides `name:`), so compose then reports the other file's containers as orphans; never pass `--remove-orphans` in that case.
+Same-series relay patches are **tag-only** and apply apart from the node: `./scripts/apply-tag-only.sh robinhood-feed-relay`. The relay has no JSON-RPC; apply succeeds when the new container logs `Feed connected`. A `COMPOSE_PROJECT_NAME` in `.env` also renames the relay project (it overrides `name:`), so compose then reports the other file's containers as orphans; never pass `--remove-orphans` in that case.
 
 ## Snapshot
 
