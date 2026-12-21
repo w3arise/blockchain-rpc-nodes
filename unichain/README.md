@@ -1,6 +1,6 @@
-# Unichain (op-reth + op-node)
+# Unichain (op-reth + op-node or kona-node)
 
-Mainnet OP Stack L2 (chain ID 130). Chain data: `$HOME/unichain-op-reth-data`, `$HOME/unichain-op-node-data`.
+Mainnet OP Stack L2 (chain ID 130). Chain data: `$HOME/unichain-op-reth-data`, plus `$HOME/unichain-op-node-data` or `$HOME/unichain-kona-data`.
 
 Signed transactions are forwarded to `https://mainnet-sequencer.unichain.org`.
 
@@ -10,10 +10,31 @@ Signed transactions are forwarded to `https://mainnet-sequencer.unichain.org`.
 ./configure.sh          # create .env, set EXT_IP and P2P advertise IP
 # edit .env — set OP_NODE_L1_ETH_RPC, OP_NODE_L1_BEACON
 ./create-jwt.sh
-docker compose up -d
+docker compose up -d    # COMPOSE_PROFILES=op-node by default
 ```
 
 RPC: `http://127.0.0.1:9541` · WS: `ws://127.0.0.1:9542`
+
+## Rollup client
+
+`COMPOSE_PROFILES` picks the rollup client. op-reth always starts. Run only one rollup client at a time.
+
+| Value | Container | Datadir |
+| --- | --- | --- |
+| `op-node` (default) | `unichain-op-node` | `$HOME/unichain-op-node-data` |
+| `kona` | `unichain-kona-node` | `$HOME/unichain-kona-data` |
+
+To switch, stop the running rollup container first:
+
+```bash
+docker stop unichain-op-node          # or unichain-kona-node
+# edit .env — COMPOSE_PROFILES=kona   # or op-node
+docker compose up -d
+```
+
+An `.env` without `COMPOSE_PROFILES` starts no rollup client. Rerun `./configure.sh` to add it.
+
+Kona is not the production rollup client. [OP Labs](https://docs.optimism.io/node-operators/kona-node/run/docker) says production deployments should use op-node. Kona checks the unsafe block signer with `eth_getProof`, so its L1 RPC must serve proofs for recent blocks (on a Reth L1, raise `--rpc.eth-proof-window`).
 
 ## Snapshot
 
@@ -27,7 +48,7 @@ To shrink state only, stop op-reth, set `[prune.segments.account_history]` and `
 
 ## Upgrade
 
-Stop the stack, copy `OP_RETH_IMAGE` and `OP_NODE_IMAGE` from `env.template` into `.env`, then `docker compose pull && docker compose up -d`. Same-series Superchain patches are tag-only. After the pin PR merges, from the repo root:
+Stop the stack, copy `OP_RETH_IMAGE` and `OP_NODE_IMAGE` from `env.template` into `.env`, then `docker compose pull && docker compose up -d`. Same-series Superchain patches for op-reth and op-node are tag-only. `KONA_NODE_IMAGE` is separate: copy it by hand. After the pin PR merges, from the repo root:
 
 ```bash
 ./scripts/apply-tag-only.sh unichain
@@ -37,10 +58,10 @@ See [op-reth releases](https://docs.optimism.io/releases/op-reth) and [op-node r
 
 ## Host ports
 
-RPC stays localhost-only by default (`RPC_BIND_ADDR=127.0.0.1`). Inbound P2P (TCP + UDP): `P2P_PORT` (op-reth, default `10405`) and `OP_NODE_P2P_PORT` (op-node, default `9230`).
+RPC stays localhost-only by default (`RPC_BIND_ADDR=127.0.0.1`). Inbound P2P (TCP + UDP): `P2P_PORT` (op-reth, default `10405`) and the active rollup port, `OP_NODE_P2P_PORT` (op-node, default `9230`) or `KONA_P2P_PORT` (kona, default `9232`). Rollup RPC is `OP_NODE_RPC_PORT` (`9543`) or `KONA_RPC_PORT` (`9544`).
 
 ## Testnet
 
-For Unichain Sepolia (chain ID 1301), edit `docker-compose.yml` (`--chain=unichain-sepolia`, sequencer `https://sepolia-sequencer.unichain.org`) and swap the `OP_NODE_*` network/L1 vars in `.env` — see comments in `env.template`.
+For Unichain Sepolia (chain ID 1301), edit `docker-compose.yml` (`--chain=unichain-sepolia`, sequencer `https://sepolia-sequencer.unichain.org`, and `--chain=1301` for kona) and swap the `OP_NODE_*` network/L1 vars in `.env` — see comments in `env.template`.
 
-Docs: [Set up a node](https://developers.uniswap.org/docs/unichain/getting-started/set-up-a-node) · [Uniswap/unichain-node](https://github.com/Uniswap/unichain-node) · [Optimism node operators](https://docs.optimism.io/node-operators/tutorials/node-from-docker)
+Docs: [Set up a node](https://developers.uniswap.org/docs/unichain/getting-started/set-up-a-node) · [Uniswap/unichain-node](https://github.com/Uniswap/unichain-node) · [Kona node](https://docs.optimism.io/node-operators/kona-node/run/docker) · [Optimism node operators](https://docs.optimism.io/node-operators/tutorials/node-from-docker)

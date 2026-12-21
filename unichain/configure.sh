@@ -52,6 +52,16 @@ if [[ ! -f "${ENV_FILE}" ]]; then
   echo "created .env from env.template"
 fi
 
+# Add keys that an older .env does not have yet, with the env.template value.
+# Without COMPOSE_PROFILES no rollup client starts.
+for key in COMPOSE_PROFILES KONA_NODE_IMAGE; do
+  if ! grep -qE "^${key}=" "${ENV_FILE}"; then
+    line="$(grep -E "^${key}=" "${ENV_TEMPLATE}")"
+    printf '\n%s\n' "${line}" >> "${ENV_FILE}"
+    echo "added ${line} to .env"
+  fi
+done
+
 PUBLIC_IP="$(curl -4 -sf ip.me | tr -d '[:space:]')"
 if [[ -z "${PUBLIC_IP}" ]]; then
   echo "ERROR: failed to fetch public IP from ip.me" >&2
@@ -76,7 +86,15 @@ fi
 
 HOST_DATADIR="$(env_get HOST_DATADIR "${HOME}/unichain-op-reth-data")"
 HOST_OP_NODE_DATADIR="$(env_get HOST_OP_NODE_DATADIR "${HOME}/unichain-op-node-data")"
-mkdir -p "${HOST_DATADIR}" "${HOST_OP_NODE_DATADIR}" "${SCRIPT_DIR}/config"
+HOST_KONA_DATADIR="$(env_get HOST_KONA_DATADIR "${HOME}/unichain-kona-data")"
+mkdir -p "${HOST_DATADIR}" "${HOST_OP_NODE_DATADIR}" "${HOST_KONA_DATADIR}" "${SCRIPT_DIR}/config"
+
+PROFILE="$(env_get COMPOSE_PROFILES "")"
+echo ""
+echo "Rollup client: COMPOSE_PROFILES=${PROFILE} (op-node or kona; see README.md to switch)"
+if [[ "${PROFILE}" != "op-node" && "${PROFILE}" != "kona" ]]; then
+  echo "WARNING: COMPOSE_PROFILES must be exactly op-node or kona." >&2
+fi
 
 echo ""
 echo "Next:"
