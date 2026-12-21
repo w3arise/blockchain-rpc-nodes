@@ -29,11 +29,11 @@ services:
       - --http
       - --http.addr=0.0.0.0
       - --http.port=9045
-      - --http.api=admin,net,eth,web3
+      - --http.api=${HTTP_API:-admin,net,eth,web3}
       - --ws
       - --ws.addr=0.0.0.0
       - --ws.port=9046
-      - --ws.api=admin,net,eth,web3
+      - --ws.api=${WS_API:-admin,net,eth,web3}
       - --authrpc.addr=0.0.0.0
       - --authrpc.port=8661
       - --authrpc.jwtsecret=/config/jwt.hex

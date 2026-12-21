@@ -18,6 +18,10 @@ Manual: copy `GNOSIS_RETH_IMAGE` and `LIGHTHOUSE_IMAGE` from `env.template` into
 
 `reth_gnosis` and Lighthouse bumps are image swaps unless the release notes call for a DB migration; existing storage-v1 datadirs keep working on reth 2.x.
 
+## RPC options
+
+`HTTP_API` and `WS_API` set the reth namespaces for HTTP and WebSocket (default `admin,net,eth,web3`). Add `debug,trace` for tracing. Drop `admin` when the RPC is reachable by others.
+
 ## Host ports
 
 When running a public replica, allow inbound P2P: `P2P_PORT` (reth execution, default `25025`, TCP + UDP) and `BEACON_P2P_PORT` (lighthouse, default `9001`, TCP + UDP). RPC stays localhost-only by default (`RPC_BIND_ADDR=127.0.0.1`).
