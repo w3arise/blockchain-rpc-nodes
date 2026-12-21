@@ -34,6 +34,12 @@ docker compose up -d
 
 An `.env` without `COMPOSE_PROFILES` starts no rollup client. Rerun `./configure.sh` to add it.
 
+Kona runs as uid 10001 and must own its datadir. The user that runs the node cannot change that owner, so run this once **as root** before the first Kona start. Use the full path (`HOST_KONA_DATADIR`), because root has a different `$HOME`:
+
+```bash
+chown 10001:10001 /home/<NODE_USER>/unichain-kona-data
+```
+
 Kona is not the production rollup client. [OP Labs](https://docs.optimism.io/node-operators/kona-node/run/docker) says production deployments should use op-node. Kona checks the unsafe block signer with `eth_getProof`, so its L1 RPC must serve proofs for recent blocks (on a Reth L1, raise `--rpc.eth-proof-window`).
 
 ## Snapshot
