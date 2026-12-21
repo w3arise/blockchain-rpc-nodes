@@ -98,13 +98,14 @@ Allowlist: [`scripts/config/auto-upgrade.yaml`](scripts/config/auto-upgrade.yaml
 | Worldchain | `OP_RETH_IMAGE`, `OP_NODE_IMAGE` | `worldcoin/world-chain` releases (`ghcr.io/worldcoin/world-chain`, tags `v*`); op-node is the stock OP Labs image | op-node tag-only; `world-chain` image manual (not in auto-upgrade) |
 | XDC | `XDC_VERSION` | `XinFinOrg/XDPoSChain` (ignore `*-testnet`) | needs-review |
 | XLayer (deprecated) | `OP_STACK_IMAGE_TAG`, `OP_GETH_IMAGE_TAG`, `ERIGON_VERSION` | Deprecated: upstream `okx/op-geth` is archived and end-of-support, so no further bumps. Use XLayer (op-reth) | deprecated |
-| XLayer (op-reth) | `OP_STACK_IMAGE_TAG`, `OP_RETH_IMAGE_TAG` | Docker Hub `xlayer/op-node`, `xlayer/xlayer-reth`; `okx/xlayer-reth` (treat `v0.0.7` as pre until a non-pre release) | needs-review |
+| XLayer (op-reth) | `OP_STACK_IMAGE_TAG`, `OP_RETH_IMAGE_TAG` | Docker Hub `xlayer/op-node`, `xlayer/xlayer-reth`. Git tags: `okx/xlayer-reth` `v*` (same as the image tag) and `okx/optimism` `xlayer/v*` (op-node image tag without `xlayer/`). Same-series auto (`apply_group: xlayer-reth`), no series jump. GitHub marks most releases since `v0.0.7` pre-release, which the script cannot see | tag-only |
 | Zircuit | `OP_RETH_IMAGE`, `OP_NODE_IMAGE` | Conduit op-reth + OP Labs op-node | tag-only |
 | Zircuit (legacy) | `L2_GETH_IMAGE` | Docker Hub `zircuit1/l2-geth`. Historical only; live chain is `zircuit/` | needs-review |
 
 ## Gotchas
 
 - **Linea Besu** tags are `consensys/linea-besu-package:<semver>-<date>-<sha>`. Follow the getting-started compose pin (currently `3.0.0-…` Besu + matching Maru), not an older Hub tag. Start with `--profile=advanced-mainnet`.
+- **XLayer** (`xlayer-reth/`) releases are mostly hard forks or mandatory upgrades, and some are testnet-only (`v0.0.7`: mainnet waits for an announcement). `v0.0.*` is one series, so the pin PR is the gate: read the notes for the mainnet activation block or deadline and whether op-node must move with it (`xlayer-reth v0.0.7.3` + op-node `xlayer/v0.1.7`: coordinated; `v0.0.7` and `v0.0.6`: reth only), and check the image exists on Docker Hub (git has tags with no image, e.g. `v0.0.7.2`). Upstream once shipped a mandatory patch as `v0.0.7.3-rc.1`, which `exclude` skips: read upstream announcements too. A merged pin applies on the next auto-apply run; set `AUTO_APPLY_HOLD=1` first when the activation is not due yet. The old `xlayer/` op-geth dir stays out of the allowlist.
 - **Worldchain** runs the `world-chain` client image (not stock `op-reth`); `op-node` stays the stock OP Labs image.
 - **HashKey** pins `public.ecr.aws/hskchain/op-reth` and `op-node` `*-h20-derivation` tags from HSKChain. Do not substitute OP Labs images. op-geth datadirs are not readable by op-reth.
 - **B²** freezes OP Labs tags in its own docs; bumping generic Superchain will desync from its genesis/rollup.
