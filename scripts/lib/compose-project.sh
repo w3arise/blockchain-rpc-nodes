@@ -45,3 +45,20 @@ compose_services() {
   [[ -n "${services}" ]] || return 1
   printf '%s\n' "${services}"
 }
+
+# Prints container IDs of compose file $2 in directory $1: working_dir label,
+# the project that file resolves to, and a service defined in that file.
+# Extra docker ps args (e.g. --all) follow. Prints nothing when the project
+# or services cannot be resolved or docker ps fails.
+compose_container_ids() {
+  local dir="$1" file="$2" project services
+  shift 2
+  project="$(compose_project_name "${dir}" "${file}" 2>/dev/null)" || return 0
+  services="$(compose_services "${dir}" "${file}")" || return 0
+  docker ps "$@" \
+    --filter "label=com.docker.compose.project.working_dir=${dir}" \
+    --filter "label=com.docker.compose.project=${project}" \
+    --format '{{.ID}} {{.Label "com.docker.compose.service"}}' \
+    | awk 'NR == FNR { svc[$0] = 1; next } ($2 in svc) { print $1 }' \
+      <(printf '%s\n' "${services}") - || true
+}

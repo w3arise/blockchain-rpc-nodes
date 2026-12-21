@@ -158,13 +158,14 @@ HEALTH_MODE=""
 HEALTH_BIND_VAR=""
 HEALTH_PORT_VAR=""
 HEALTH_PATH=""
+HEALTH_LOG=""
 HEALTH_MAX_AGE_PIN=""
 
 COMPOSE_BUILD=0
 for pin_id in "${TARGET_IDS[@]}"; do
   unset AUTO_IMAGE_TAG_FROM AUTO_CHAIN_LINKS AUTO_EXCLUDE \
     AUTO_HEALTH_PATH AUTO_HEALTH_PORT_VAR AUTO_HEALTH_BIND_VAR \
-    AUTO_HEALTH_MODE AUTO_HEALTH_MAX_AGE \
+    AUTO_HEALTH_MODE AUTO_HEALTH_LOG AUTO_HEALTH_MAX_AGE \
     AUTO_STRIP_GIT_PREFIX AUTO_APPLY_GROUP AUTO_IMAGE_TAG_SUFFIX \
     AUTO_COMPOSE_BUILD AUTO_COMPOSE_FILE
   # shellcheck disable=SC1090
@@ -186,6 +187,7 @@ for pin_id in "${TARGET_IDS[@]}"; do
     HEALTH_PORT_VAR="${AUTO_HEALTH_PORT_VAR:-}"
     HEALTH_BIND_VAR="${AUTO_HEALTH_BIND_VAR:-RPC_BIND_ADDR}"
     HEALTH_PATH="${AUTO_HEALTH_PATH:-}"
+    HEALTH_LOG="${AUTO_HEALTH_LOG:-}"
     HEALTH_MAX_AGE_PIN="${AUTO_HEALTH_MAX_AGE:-}"
   fi
 done
@@ -200,6 +202,38 @@ if [[ "${COMPOSE_BUILD}" -eq 1 ]]; then
 else
   compose_cmd "${COMPOSE_DIR}" "${COMPOSE_FILE_NAME}" pull
   compose_cmd "${COMPOSE_DIR}" "${COMPOSE_FILE_NAME}" up -d
+fi
+
+# docker_log: no RPC. Healthy when a container of this compose file, started
+# by this apply, has logged health_log (Nitro relay: "Feed connected").
+if [[ "${HEALTH_MODE}" == "docker_log" ]]; then
+  if [[ -z "${HEALTH_LOG}" ]]; then
+    echo "ERROR: ${CHAIN_ID} health_mode docker_log needs health_log" >&2
+    exit 1
+  fi
+  compose_path="$(cd "${COMPOSE_DIR}" && pwd -P)"
+  echo "Waiting for log line '${HEALTH_LOG}' from ${CHAIN_ID} (timeout ${HEALTH_TIMEOUT}s)"
+  deadline=$((SECONDS + HEALTH_TIMEOUT))
+  while (( SECONDS < deadline )); do
+    local_found=0
+    while IFS= read -r cid; do
+      [[ -n "${cid}" ]] || continue
+      started="$(docker inspect -f '{{.State.StartedAt}}' "${cid}" 2>/dev/null || true)"
+      [[ -n "${started}" ]] || continue
+      logs="$(docker logs --since "${started}" "${cid}" 2>&1 || true)"
+      if [[ "${logs}" == *"${HEALTH_LOG}"* ]]; then
+        local_found=1
+        break
+      fi
+    done < <(compose_container_ids "${compose_path}" "${COMPOSE_FILE_NAME}")
+    if [[ "${local_found}" -eq 1 ]]; then
+      echo "Healthy: ${CHAIN_ID} logged '${HEALTH_LOG}'"
+      exit 0
+    fi
+    sleep 5
+  done
+  echo "ERROR: ${CHAIN_ID} did not log '${HEALTH_LOG}' within ${HEALTH_TIMEOUT}s" >&2
+  exit 1
 fi
 
 if [[ -z "${HEALTH_MODE}${HEALTH_PATH}" || -z "${HEALTH_PORT_VAR}" ]]; then

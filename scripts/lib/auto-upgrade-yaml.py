@@ -29,6 +29,7 @@ ALLOWED_KEYS = {
     "health_port_var",
     "health_bind_var",
     "health_mode",
+    "health_log",
     "health_max_age",
     "image_tag_from",
     "image_tag_suffix",
@@ -54,7 +55,7 @@ COMPOSE_DIR_RE = re.compile(r"^[A-Za-z0-9_-][A-Za-z0-9._-]*$")
 # One file name inside compose_dir (no "/", no leading "." or "-").
 COMPOSE_FILE_RE = re.compile(r"^[A-Za-z0-9_][A-Za-z0-9._-]*\.ya?ml$")
 DEFAULT_COMPOSE_FILE = "docker-compose.yml"
-HEALTH_MODES = {"http_get", "block_time", "tcp"}
+HEALTH_MODES = {"http_get", "block_time", "tcp", "docker_log"}
 
 REQUIRED_KEYS = {
     "id",
@@ -147,6 +148,16 @@ def load_chains(path: Path) -> list[dict]:
         if mode is not None and mode not in HEALTH_MODES:
             raise SystemExit(
                 f"{chain['id']}: health_mode must be one of {sorted(HEALTH_MODES)} (got {mode!r})"
+            )
+        log_line = chain.get("health_log")
+        if mode == "docker_log":
+            if not isinstance(log_line, str) or not log_line.strip():
+                raise SystemExit(
+                    f"{chain['id']}: health_mode docker_log requires a non-empty health_log"
+                )
+        elif log_line is not None:
+            raise SystemExit(
+                f"{chain['id']}: health_log is only valid with health_mode docker_log"
             )
         if chain["env_file"] != f"{chain['compose_dir']}/env.template":
             raise SystemExit(
