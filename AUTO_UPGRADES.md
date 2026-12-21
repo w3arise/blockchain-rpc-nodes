@@ -59,7 +59,7 @@ flowchart LR
 | Layer | What it does | What it does not do |
 | --- | --- | --- |
 | **Git** | Detect a newer same-series and/or forward series-jump tag, write the pin, open up to two PRs | Merge, restart nodes, rewrite compose |
-| **Host** | After merge: copy that pin into existing `.env`, pull the image, recreate the container | Bump git, change secrets or L1 URLs |
+| **Host** | After merge: pull the image for that pin, copy the pin into existing `.env`, recreate the container | Bump git, change secrets or L1 URLs |
 
 v1 does **not** auto-merge. Merge (and host apply) should follow a [release-notes check](#agent-release-notes-check) that the bump is still pin-only. Series-jump PRs especially need that check (and often `AUTO_APPLY_HOLD=1` until a halt height / datadir backup).
 
@@ -332,27 +332,32 @@ flowchart TD
   clean{Tracked files in compose_dir clean?}
   owner{Compose project only from this dir?}
   pull[git pull --ff-only]
+  fetch{docker compose pull, or build, with the new pin from env.template?}
   sync[Copy allowlisted pin var from env.template into .env]
-  up[docker compose pull and up -d]
+  up[docker compose up -d]
   health[Wait for health URL]
   done[Node running new tag]
   stop[Refuse: stash or commit local edits]
   clash[Refuse: project also runs from another dir]
+  nopull[Exit 1: .env and containers unchanged]
 
   clean -->|no| stop
   clean -->|yes| owner
   owner -->|no| clash
-  owner -->|yes| pull --> sync --> up --> health --> done
+  owner -->|yes| pull --> fetch
+  fetch -->|fails| nopull
+  fetch -->|ok| sync --> up --> health --> done
 ```
 
 - Requires an existing `.env` (first start is still `./configure.sh` or `cp env.template .env`).
 - Syncs **only** the YAML pin var (e.g. `APTOS_IMAGE`, `NITRO_IMAGE`).
+- Pulls (or, with `compose_build: true`, builds) the new image **before** `.env` changes: the new pin is passed through the environment, which compose interpolation prefers over `.env`. A tag with no published image (some upstreams tag git releases that never get one) fails the pull; the script exits 1 naming the tag and leaves `.env` and the running containers as they were. `.env` is written only after a successful pull, then `compose up -d` recreates from it. There is no rollback after that: if the health check fails, `.env` keeps the new pin.
 - Refuses, before touching `.env`, when the compose project name also has containers from another directory (e.g. another user's checkout of the same chain). `compose up` there would recreate those containers. Give one checkout a distinct `COMPOSE_PROJECT_NAME` in `.env`.
 - After compose up, wait **10s** before the first RPC or TCP health probe. A fast recreate can still answer from the previous process and look healthy. `docker_log` skips that wait and only reads logs since the container's current start.
 - `compose_file` (default `docker-compose.yml`) is passed as `-f` to compose config, pull and up, so only that file's services are pulled and recreated.
 - Aptos health: GET `http://127.0.0.1:${HTTP_PORT}/v1`. Every EVM execution pin uses `health_mode: block_time` (`eth_getBlockByNumber`, latest block ≤10s old) on `HTTP_PORT` (Ronin: `RONIN_RETH_HTTP_PORT`, Morph geth: `HTTP_HOST_PORT`). op-node and Lighthouse pins usually have no check of their own; an apply group uses the execution pin. Applying only one of those pins skips the probe. **Worldchain** is the exception: there is no execution pin in the YAML (`world-chain` is hand-bumped), so `worldchain-op-node` carries `health_mode: block_time` on `HTTP_PORT` itself. `health_mode: docker_log` (Robinhood feed relay, no JSON-RPC) waits until a container of that compose file, started by this apply, logs `health_log` (`Feed connected`). A TCP listen alone is not enough: the relay can bind its output port before the upstream feed connects.
 - OP Stack: pass the **apply group** (`katana`, `zircuit`, `ronin`, `bob`, `mode`, `optimism`, `unichain`, `worldchain`, `xlayer-reth`) to sync both execution and op-node pins in one compose up. Pin ids (`katana-op-reth`) still work for a single var.
-- Core / Neo X: `compose_build: true` — apply runs `docker compose up -d --build` (the binary is baked from `GETH_VERSION`, not pulled).
+- Core / Neo X / Sonic: `compose_build: true` — apply runs `docker compose build` instead of `pull` (the binary is baked from `GETH_VERSION` / `SONIC_VERSION`, not pulled), then `up -d`.
 - Optional: `SKIP_PULL=1`, `SKIP_COMPOSE=1`, `HEALTH_TIMEOUT=180`.
 
 ### Apply on merge (cron)

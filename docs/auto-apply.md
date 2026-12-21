@@ -82,16 +82,19 @@ flowchart TD
   subgraph apply ["apply-tag-only.sh with SKIP_PULL=1"]
     clean{"compose_dir tracked files clean?"}
     owner{"compose project only from this dir?"}
+    fetch{"docker compose pull (or build)<br/>with new pins from the environment ok?"}
     sync["copy pin vars env.template to .env"]
-    up["docker compose pull and up -d"]
+    up["docker compose up -d"]
     health{"health check ok?"}
     clean -->|yes| owner
-    owner -->|yes| sync --> up --> health
+    owner -->|yes| fetch
+    fetch -->|yes| sync --> up --> health
   end
 
   dryapply -->|no| clean
   clean -->|no| fail
   owner -->|"no, exit 3, .env untouched"| fail
+  fetch -->|"no, exit 1, .env untouched"| fail
   health -->|no| fail
   health -->|yes| ok["done, applied++"]
   fail["write .git/auto-apply/failed/target<br/>DENY, failed++"]
@@ -110,7 +113,8 @@ flowchart TD
 | Failed at | `.env` | After the marker is removed |
 | --- | --- | --- |
 | Dirty compose dir, project collision (exit 3) | unchanged, still pending | next run retries |
-| Compose or health check | already has the new pin | no retry; fix the node by hand |
+| Image pull or build (e.g. tag not published) | unchanged, still pending; containers untouched | next run retries; once the image exists, or after a newer pin is merged |
+| Compose up or health check | already has the new pin | no retry; fix the node by hand |
 
 ## auto-apply-dispatcher.sh
 

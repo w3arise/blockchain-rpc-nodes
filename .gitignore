@@ -10,6 +10,8 @@
 
 # Environment variables
 .env
+# Temp copies from apply-tag-only.sh (mktemp .env.XXXXXX) if a run is killed
+.env.??????
 metis/config/l1dtl.env
 metis/config/l2geth.env
 

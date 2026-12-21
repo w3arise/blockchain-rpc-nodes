@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 #
-# Apply a merged tag-only pin on a live host: sync the allowlisted var(s) from
-# env.template into the existing .env, then compose pull + up.
+# Apply a merged tag-only pin on a live host: pull (or build) the new image(s)
+# with the allowlisted var(s) from env.template, then write them into the
+# existing .env and compose up. A failed pull leaves .env unchanged.
 #
 # Usage:
 #   ./scripts/apply-tag-only.sh aptos
@@ -17,7 +18,7 @@
 #
 # Optional:
 #   SKIP_PULL=1       do not git pull --ff-only
-#   SKIP_COMPOSE=1    sync .env only
+#   SKIP_COMPOSE=1    write .env only (no pull, no up)
 #   HEALTH_TIMEOUT=180
 #
 set -euo pipefail
@@ -143,16 +144,22 @@ sync_pin() {
   local file="$1"
   local name="$2"
   local value="$3"
-  local tmp
-  tmp="$(mktemp)"
-  awk -v name="${name}" -v value="${value}" '
+  # Same dir as .env, so the mv below is an atomic rename. The EXIT trap
+  # removes the temp copy (it holds .env secrets) if we fail or are killed.
+  SYNC_TMP="$(mktemp "${file}.XXXXXX")"
+  if ! awk -v name="${name}" -v value="${value}" '
     BEGIN { done = 0 }
     $0 ~ "^" name "=" { print name "=" value; done = 1; next }
     { print }
     END { if (!done) print name "=" value }
-  ' "${file}" > "${tmp}"
-  mv "${tmp}" "${file}"
+  ' "${file}" > "${SYNC_TMP}" || ! mv "${SYNC_TMP}" "${file}"; then
+    echo "ERROR: could not write ${name} to ${file}" >&2
+    exit 1
+  fi
+  SYNC_TMP=""
 }
+SYNC_TMP=""
+trap 'if [[ -n "${SYNC_TMP}" ]]; then rm -f -- "${SYNC_TMP}"; fi' EXIT
 
 HEALTH_MODE=""
 HEALTH_BIND_VAR=""
@@ -162,6 +169,8 @@ HEALTH_LOG=""
 HEALTH_MAX_AGE_PIN=""
 
 COMPOSE_BUILD=0
+PIN_VARS=()
+PIN_VALUES=()
 for pin_id in "${TARGET_IDS[@]}"; do
   unset AUTO_IMAGE_TAG_FROM AUTO_CHAIN_LINKS AUTO_EXCLUDE \
     AUTO_HEALTH_PATH AUTO_HEALTH_PORT_VAR AUTO_HEALTH_BIND_VAR \
@@ -176,11 +185,12 @@ for pin_id in "${TARGET_IDS[@]}"; do
 
   NEW_PIN="$(read_env_value "${ENV_TEMPLATE}" "${AUTO_VAR}")"
   OLD_PIN="$(grep -E "^${AUTO_VAR}=" "${ENV_FILE}" | tail -n1 | cut -d= -f2- || true)"
-  sync_pin "${ENV_FILE}" "${AUTO_VAR}" "${NEW_PIN}"
+  PIN_VARS+=("${AUTO_VAR}")
+  PIN_VALUES+=("${NEW_PIN}")
 
   echo "${pin_id}: ${AUTO_VAR}"
   echo "  was: ${OLD_PIN:-<unset>}"
-  echo "  now: ${NEW_PIN}"
+  echo "  new: ${NEW_PIN}"
 
   if [[ -n "${AUTO_HEALTH_MODE:-}${AUTO_HEALTH_PATH:-}" && -z "${HEALTH_MODE}${HEALTH_PATH}" ]]; then
     HEALTH_MODE="${AUTO_HEALTH_MODE:-http_get}"
@@ -192,17 +202,44 @@ for pin_id in "${TARGET_IDS[@]}"; do
   fi
 done
 
+# Writes every new pin into .env (one atomic mv per var).
+write_pins() {
+  local i
+  for i in "${!PIN_VARS[@]}"; do
+    sync_pin "${ENV_FILE}" "${PIN_VARS[i]}" "${PIN_VALUES[i]}"
+  done
+}
+
 if [[ "${SKIP_COMPOSE}" == "1" ]]; then
-  echo "SKIP_COMPOSE=1 — not running docker compose"
+  write_pins
+  echo "SKIP_COMPOSE=1 — .env updated, not running docker compose"
   exit 0
 fi
 
+# Pull (or build) the new image(s) before .env changes. The new pins go in
+# through the environment, which compose interpolation prefers over .env, so a
+# tag that cannot be pulled leaves .env and the running containers untouched.
+fetch_step=pull
 if [[ "${COMPOSE_BUILD}" -eq 1 ]]; then
-  compose_cmd "${COMPOSE_DIR}" "${COMPOSE_FILE_NAME}" up -d --build
-else
-  compose_cmd "${COMPOSE_DIR}" "${COMPOSE_FILE_NAME}" pull
-  compose_cmd "${COMPOSE_DIR}" "${COMPOSE_FILE_NAME}" up -d
+  fetch_step=build
 fi
+if ! (
+  for i in "${!PIN_VARS[@]}"; do
+    export "${PIN_VARS[i]}=${PIN_VALUES[i]}"
+  done
+  compose_cmd "${COMPOSE_DIR}" "${COMPOSE_FILE_NAME}" "${fetch_step}"
+); then
+  echo "ERROR: docker compose ${fetch_step} failed for ${CHAIN_ID}:" >&2
+  for i in "${!PIN_VARS[@]}"; do
+    echo "  ${PIN_VARS[i]}=${PIN_VALUES[i]}" >&2
+  done
+  echo ".env and running containers left unchanged (is the tag published?)" >&2
+  exit 1
+fi
+
+write_pins
+echo ".env updated"
+compose_cmd "${COMPOSE_DIR}" "${COMPOSE_FILE_NAME}" up -d
 
 # docker_log: no RPC. Healthy when a container of this compose file, started
 # by this apply, has logged health_log (Nitro relay: "Feed connected").
