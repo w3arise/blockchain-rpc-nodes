@@ -124,7 +124,7 @@ flowchart TD
   self -->|"no, DENY"| err
   self -->|yes| conf{"config exists, root-owned,<br/>not group/world-writable?"}
   conf -->|"no, DENY / ERROR"| err
-  conf -->|yes| loop[["for each user:repo_path line"]]
+  conf -->|yes| loop[["for each checkout line<br/>user, or user:repo_path"]]
 
   loop --> user{"user exists, uid not 0?"}
   user -->|"no, DENY"| failed["record failure"]
