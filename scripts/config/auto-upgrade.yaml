@@ -270,6 +270,44 @@ chains:
     tag_prefix: v
     exclude: "-rc,-alpha,-beta,-unsafe,-testnet,-arm"
 
+  # Metis ships l2geth and dtl on their own schedules, often one without the
+  # other, and dtl has no git tags. Both rows read the pin the official
+  # metis-ansible compose recommends. Independent pins, like op-reth and
+  # op-node: apply_group only shares the restart (apply-tag-only.sh metis moves
+  # whichever pin changed; metis-dtl or metis-l2geth moves one). Releases the
+  # notes say must go together are bumped together in one PR after the notes check.
+  - id: metis-l2geth
+    class: tag-only
+    env_file: metis/env.template
+    var: L2GETH_IMAGE
+    image_prefix: "metisdao/l2geth:"
+    compose_dir: metis
+    apply_group: metis
+    chain_links: false
+    source_type: compose_file
+    source_repo: MetisProtocol/metis-ansible
+    source_path: playbooks/files/andromeda/docker-compose.yaml
+    exclude: "-rc,-alpha,-beta,-dev,-unsafe,-testnet"
+    health_mode: block_time
+    health_port_var: HTTP_PORT
+    health_bind_var: RPC_BIND_ADDR
+
+  - id: metis-dtl
+    class: tag-only
+    env_file: metis/env.template
+    var: DTL_IMAGE
+    image_prefix: "metisdao/dtl:"
+    compose_dir: metis
+    apply_group: metis
+    chain_links: false
+    source_type: compose_file
+    source_repo: MetisProtocol/metis-ansible
+    source_path: playbooks/files/andromeda/docker-compose.yaml
+    exclude: "-rc,-alpha,-beta,-dev,-unsafe,-testnet"
+    health_mode: block_time
+    health_port_var: HTTP_PORT
+    health_bind_var: RPC_BIND_ADDR
+
   - id: mode-op-reth
     class: tag-only
     allow_series_jump: true

@@ -22,6 +22,7 @@ ALLOWED_KEYS = {
     "chain_links",
     "source_type",
     "source_repo",
+    "source_path",
     "tag_prefix",
     "strip_git_prefix",
     "exclude",
@@ -45,6 +46,7 @@ CHECK_ONLY_KEYS = {
     "chain_links",
     "source_type",
     "source_repo",
+    "source_path",
     "tag_prefix",
     "strip_git_prefix",
     "pin_tag_prefix",
@@ -66,8 +68,13 @@ REQUIRED_KEYS = {
     "compose_dir",
     "source_type",
     "source_repo",
-    "tag_prefix",
 }
+# github_releases rows also need tag_prefix; compose_file rows need source_path.
+SOURCE_TYPES = {
+    "github_releases": {"tag_prefix"},
+    "compose_file": {"source_path"},
+}
+SOURCE_PATH_RE = re.compile(r"^[A-Za-z0-9_][A-Za-z0-9._/-]*$")
 
 
 def coerce(value: str):
@@ -110,7 +117,12 @@ def load_chains(path: Path) -> list[dict]:
         unknown = set(chain) - ALLOWED_KEYS
         if unknown:
             raise SystemExit(f"{chain.get('id', '?')}: unknown keys: {sorted(unknown)}")
-        missing = REQUIRED_KEYS - set(chain)
+        source_type = chain.get("source_type")
+        if source_type not in SOURCE_TYPES:
+            raise SystemExit(
+                f"{chain.get('id', '?')}: source_type must be one of {sorted(SOURCE_TYPES)} (got {source_type!r})"
+            )
+        missing = (REQUIRED_KEYS | SOURCE_TYPES[source_type]) - set(chain)
         if missing:
             raise SystemExit(f"{chain.get('id', '?')}: missing keys: {sorted(missing)}")
         if chain["class"] != "tag-only":
@@ -123,6 +135,13 @@ def load_chains(path: Path) -> list[dict]:
             raise SystemExit(
                 f"{chain['id']}: image_tag_from must be release_body (got {tag_from})"
             )
+        source_path = chain.get("source_path")
+        if source_path is not None and (
+            not isinstance(source_path, str)
+            or not SOURCE_PATH_RE.match(source_path)
+            or ".." in source_path.split("/")
+        ):
+            raise SystemExit(f"{chain['id']}: source_path must be a plain repo-relative path (got {source_path!r})")
         suffix = chain.get("image_tag_suffix")
         if suffix and tag_from != "release_body":
             raise SystemExit(
@@ -322,6 +341,19 @@ def docker_tag_from_release_body(
     return found[0]
 
 
+def compose_image_tag(text: str, image_prefix: str) -> str:
+    """The one tag a compose file pins for IMAGE_PREFIX (``image: <prefix><tag>``)."""
+    pattern = re.compile(
+        r"^\s*image:\s*[\"']?" + re.escape(image_prefix)
+        + r"([A-Za-z0-9_][A-Za-z0-9_.-]{0,127})[\"']?\s*(?:#.*)?$",
+        re.MULTILINE,
+    )
+    found = sorted(set(pattern.findall(text)))
+    if len(found) != 1:
+        raise SystemExit(f"expected one {image_prefix} image line in compose file, found {found!r}")
+    return found[0]
+
+
 def dump_export(chain: dict) -> None:
     # Defaults are filled here only, so callers never repeat them.
     chain = {"compose_file": DEFAULT_COMPOSE_FILE, **chain}
@@ -427,6 +459,8 @@ def main() -> int:
     body_p.add_argument("--image-prefix", required=True)
     body_p.add_argument("--git-tag", required=True)
     body_p.add_argument("--suffix", default="")
+    compose_p = sub.add_parser("compose-image-tag")
+    compose_p.add_argument("--image-prefix", required=True)
 
     args = parser.parse_args()
     path = Path(args.file)
@@ -442,6 +476,9 @@ def main() -> int:
                 sys.stdin.read(), args.image_prefix, args.git_tag, args.suffix
             )
         )
+        return 0
+    if args.cmd == "compose-image-tag":
+        print(compose_image_tag(sys.stdin.read(), args.image_prefix))
         return 0
     if args.cmd in ("filter-series", "filter-series-jump"):
         for line in sys.stdin:
