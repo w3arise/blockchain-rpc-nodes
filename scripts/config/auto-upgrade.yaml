@@ -644,6 +644,46 @@ chains:
     health_mode: block_time
     health_port_var: HTTP_PORT
 
+  # X Layer (xlayer-reth/, not the deprecated xlayer/ op-geth dir). Independent
+  # pins, like op-reth and op-node: apply_group only shares the restart. A
+  # release can need both moved together (xlayer-reth v0.0.7.3 with op-node
+  # xlayer/v0.1.7); the release notes say so, the notes check decides, not
+  # code. Git tags are the Docker Hub tags: xlayer-reth `v0.0.8.2`, op-node
+  # `xlayer/v0.1.7` -> `v0.1.7`. The series is only major.minor, so `v0.0.*`
+  # spans every xlayer-reth release, hard forks included: the pin PR is the
+  # gate, and the notes must show the mainnet activation. No allow_series_jump,
+  # so v0.1.0 or v0.2.0 is never proposed or applied unattended. `-legacy`
+  # drops upstream's test tags; a git tag can exist before its image, so check
+  # Docker Hub before merging.
+  - id: xlayer-reth-op-reth
+    class: tag-only
+    env_file: xlayer-reth/env.template
+    var: OP_RETH_IMAGE_TAG
+    image_prefix: "xlayer/xlayer-reth:"
+    compose_dir: xlayer-reth
+    apply_group: xlayer-reth
+    chain_links: false
+    source_type: github_releases
+    source_repo: okx/xlayer-reth
+    tag_prefix: v
+    exclude: "-rc,-alpha,-beta,-unsafe,-testnet,-legacy"
+    health_mode: block_time
+    health_port_var: HTTP_PORT
+
+  - id: xlayer-reth-op-node
+    class: tag-only
+    env_file: xlayer-reth/env.template
+    var: OP_STACK_IMAGE_TAG
+    image_prefix: "xlayer/op-node:"
+    compose_dir: xlayer-reth
+    apply_group: xlayer-reth
+    chain_links: false
+    source_type: github_releases
+    source_repo: okx/optimism
+    tag_prefix: xlayer/v
+    strip_git_prefix: "xlayer/"
+    exclude: "-rc,-alpha,-beta,-unsafe,-testnet"
+
   - id: zircuit-op-reth
     class: tag-only
     allow_series_jump: true
