@@ -14,7 +14,7 @@ Hash-scheme archive: `STATE_SCHEME=hash` (default) plus `--execution.caching.arc
 
 Without `--execution.caching.archive`, a hash-scheme **full** node still keeps block/receipt/log history but prunes old state (offline, via `--init.prune`). PathDB (`STATE_SCHEME=path`) is an alternative layout with online pruning; use `--execution.caching.state-history=0` with archive on a fresh path datadir.
 
-**Do not change `STATE_SCHEME` on an existing datadir** — hash and path are incompatible. See [AGENTS.md](../AGENTS.md#arbitrum-nitro-pathdb--pbss).
+**Do not change `STATE_SCHEME` on an existing datadir** — hash and path are incompatible. See [docs/nitro.md](../docs/nitro.md#arbitrum-nitro-pathdb--pbss).
 
 ## Start
 
