@@ -33,6 +33,10 @@ docker compose up -d
 
 Kona is not the production rollup client. [OP Labs](https://docs.optimism.io/node-operators/kona-node/run/docker) says production deployments should use op-node. Kona verifies L1 block data and checks the unsafe block signer with `eth_getProof`, so its L1 RPC must serve proofs for recent blocks (on a Reth L1, raise `--rpc.eth-proof-window`). op-node in this setup trusts the L1 RPC (`OP_NODE_L1_TRUST_RPC=true`). Kona keeps saved peers in `$HOST_KONA_DATADIR/bootstore.json`.
 
+## RPC options
+
+`HTTP_API` sets op-reth's HTTP namespaces (default `web3,eth,txpool,net`; add `debug,trace` for tracing). `OP_RETH_EXTRA_FLAGS` appends extra `op-reth node` flags, space-separated, for example `--rpc.max-tracing-requests=16 --rpc.proof-permits=16`. It cannot repeat a flag that `docker-compose.yml` already sets. Run `docker compose config` to see the final op-reth command.
+
 ## Snapshot
 
 `./restore-snapshot.sh` downloads the newest OP Mainnet op-reth archive (`op-mainnet-reth-archive-storage-v2-*.tar.zst`) from [datadirs.optimism.io](https://datadirs.optimism.io/), checks sha256, and moves it into `$HOME/optimism-op-reth-data`. An existing `db/` skips both the download and the extract. Set `SNAPSHOT_URL` to pin one tarball. Staging is `$HOME/optimism-snapshot-tmp` (`SNAPSHOT_TMPDIR`); the archive is kept.
