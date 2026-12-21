@@ -136,8 +136,9 @@ main() {
     log "applied ${applied} target(s)"
   fi
 
-  # apply-tag-only.sh syncs .env before compose up, so a target that failed
-  # there no longer looks pending. Report every marker on every run.
+  # apply-tag-only.sh writes .env after a successful pull, so a target that
+  # failed at compose up or the health check no longer looks pending (one that
+  # failed at the pull still does, held by its marker). Report every marker.
   local marker held=0
   for marker in "${STATE_DIR}/failed/"*; do
     [[ -f "${marker}" ]] || continue
