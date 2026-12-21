@@ -26,12 +26,13 @@ services:
       - --log-level=${LOG_LEVEL}
       - --node.staker.enable=false
       - --execution.tx-indexer.tx-lookup-limit=0
+      - --execution.rpc.log-history=${LOG_HISTORY:-9400000}
       - --execution.rpc.tx-fee-cap=${TX_FEE_CAP}
       - --execution.rpc.gas-cap=${GAS_CAP}
       - --execution.caching.state-scheme=${STATE_SCHEME}
-      # Archive mode settings
+      # State retention (archive by default)
       - --execution.caching.state-history=${STATE_HISTORY}
-      - --execution.caching.archive
+      - --execution.caching.archive=${ARCHIVE:-true}
       # Optimisations
       - --execution.caching.database-cache=16384
       - --execution.caching.snapshot-cache=2048
