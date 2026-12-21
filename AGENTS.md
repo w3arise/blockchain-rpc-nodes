@@ -2,7 +2,7 @@
 
 Conventions for adding and maintaining chain nodes in this repo (L1, L2, OP Stack, ZK Stack, and others). OP Stack / Conduit-specific notes are in their own sections below.
 
-This repository is **public**. Do not commit or write secrets, live `.env` values, JWT keys, credentialed RPC URLs, operator IPs/hostnames, or a living host-vs-pin table. Placeholders in `env.template` stay empty. Host evidence and audit canvases stay **local** (Cursor `canvases/`, gitignored `scripts/.client-audit-cache.json`) — see [CLIENT_UPDATES.md](CLIENT_UPDATES.md).
+This repository is **public**. Do not commit or write secrets, live `.env` values, JWT keys, credentialed RPC URLs, operator IPs/hostnames, or a living host-vs-pin table. Also never commit cloud credentials, Discord/webhook secrets, or unpublished snapshot URLs with auth. Commit messages and PR bodies stay as generic as the code. Placeholders in `env.template` stay empty. Host evidence and audit canvases stay **local** (local uncommitted audit sheets, gitignored `scripts/.client-audit-cache.json`) — see [CLIENT_UPDATES.md](CLIENT_UPDATES.md).
 
 **Strongly recommended before every `git push`:** run [gitleaks](https://github.com/gitleaks/gitleaks) on the commits you are about to send. Exit code `1` means leaks found — fix them before pushing. Example (range vs the default branch):
 
@@ -466,7 +466,7 @@ Rules:
 - **A local path argument** (`./sonic-init.sh /path/to/file.g`) uses that file and does not contact the network.
 - **A partial import** (Sonic `chaindata/unfinished`, or only one of the two DB dirs) stays on disk. Say how to clear it and rerun. Do not fetch a new archive on top of it.
 
-Reference: [`sonic/configure.sh`](sonic/configure.sh) and [`sonic/sonic-init.sh`](sonic/sonic-init.sh). Cursor rule: `.cursor/rules/configure-vs-init.mdc`.
+Reference: [`sonic/configure.sh`](sonic/configure.sh) and [`sonic/sonic-init.sh`](sonic/sonic-init.sh).
 
 ## Archive and state retention (general)
 
@@ -489,10 +489,19 @@ For `restore-snapshot.sh` (and README snapshot steps that download tarballs):
 - Put download/extract staging under **`$HOME/<chain>-snapshot-tmp`** (or another path on the **same large volume as `HOST_DATADIR`**).
 - Allow override via **`SNAPSHOT_TMPDIR`** when set.
 - Prefer `aria2c` for large HTTP(S) tarballs when available; fall back to `curl`.
-- **Never delete** the downloaded archive. Use a **stable** staging path (not `mktemp`) so resume works. Do not `trap` `rm -rf` on the tarball. Print a warning with path and size so the operator can remove it themselves. Tiny `mktemp` in `configure.sh` is unchanged.
+- **Never delete** the downloaded archive or its siblings (`.sha256sum`). Use a **stable** staging path (not `mktemp`) so resume works. Do not `trap` `rm -rf` on the tarball. If the archive already exists on start, print a warning with path and size and reuse it. Print the same warning on success or failure so the operator can remove it themselves. Tiny `mktemp` in `configure.sh` is unchanged; confirmed wipes of a live `HOST_DATADIR` are unchanged.
 - After unpack, **move** the extracted DB into `HOST_DATADIR` (`mv`, same filesystem = rename). Do not `cp`/`rsync` the unpacked tree — that needs a second copy of the DB. Warn if staging and datadir are on different devices (GNU `mv` then copies).
 
 Do not change this for tiny `mktemp` usage in `configure.sh` (sed helpers, etc.).
+
+```bash
+# BAD: EXIT wipes a finished multi-hundred-GiB tarball after a later curl 403
+TMP_DIR="$(mktemp -d "${TMP_BASE}/XXXXXX")"
+trap 'rm -rf "${TMP_DIR}"' EXIT
+
+# GOOD: stable path; download to ARCHIVE, print path + size, never rm it
+ARCHIVE="${TMP_BASE}/${OBJECT}"
+```
 
 ## Official documentation in git
 
@@ -500,11 +509,10 @@ Committed **documentation** must cite **only official** sources for the chain be
 
 | OK in README / `CHAIN_LINKS.md` / doc comments | Not in committed docs |
 | --- | --- |
-| Vendor client repo and releases, official node run docs, official explorer, official snapshot pages, published images from the chain/client publisher | Community Docker repos, hoster runbooks, third-party genesis or config mirrors, docs or repos for a **different** chain ID, aggregator listings unless maintained by the chain |
+| Vendor client repo and releases, official node run docs, official explorer, official snapshot pages, published images from the chain/client publisher | Community Docker repos, hoster runbooks, forum posts, third-party genesis or config mirrors, docs or repos for a **different** chain ID, aggregator listings unless maintained by the chain |
 
 Implementation detail (download URLs, peer enodes in `.env`) belongs in scripts and templates **without** naming non-official publishers in comments when avoidable. If official run docs do not exist for the network, say so and link only what is official (image, explorer, snapshot host).
 
-Cursor rule: `.cursor/rules/official-docs-only.mdc`.
 
 ## Tendermint / CometBFT-style setup
 
@@ -728,7 +736,7 @@ curl -s http://127.0.0.1:<op-node-rpc> -H 'Content-Type: application/json' \
 
 ## Version pins
 
-Pin client images in `env.template` (op-reth, op-node, etc.) and bump them together when upgrading. When the user asks to check or bump client versions, read [`CLIENT_UPDATES.md`](CLIENT_UPDATES.md) first. Tag-only automation: [`AUTO_UPGRADES.md`](AUTO_UPGRADES.md). **Land pin bumps as a GitHub PR from a branch — never push them to `main`.**
+Pin client images in `env.template` (op-reth, op-node, etc.) and bump them together when upgrading. When the user asks to check or bump client versions, read [`CLIENT_UPDATES.md`](CLIENT_UPDATES.md) first. Tag-only automation: [`AUTO_UPGRADES.md`](AUTO_UPGRADES.md). **Land pin bumps as a GitHub PR from a branch — never push them to `main`.** The same goes for YAML allowlist changes and companion README / `CHAIN_LINKS.md` edits. Wait for the operator to pick the bump; do not merge unless asked. Host apply (`apply-tag-only.sh` or copying a pin line into `.env`) happens after merge, never from an unmerged branch.
 
 ## Checklist for new chain
 
