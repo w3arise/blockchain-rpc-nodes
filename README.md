@@ -77,6 +77,7 @@ Not every chain uses every file. Chain data is stored under `$HOME` on the host,
 | Tac                 | `tac/`         | L1 (CosmoseVM / Ethermint)          | tacchaind                                 | [README](tac/README.md)         |
 | Tempo               | `tempo/`       | L1                                  | tempo (Reth SDK + Simplex BFT)            | [README](tempo/README.md)       |
 | Unichain            | `unichain/`    | L2 (OP Stack)                       | op-reth + op-node                         | [README](unichain/README.md)    |
+| Viction             | `viction/`     | L1 (EVM, PoSV)                      | tomo (geth fork, hash-full)               | [README](viction/README.md)     |
 | Worldchain          | `worldchain/`  | L2 (OP Stack)                       | op-reth + op-node                         | [README](worldchain/README.md)  |
 | XDC                 | `xdc/`         | L1                                  | XDPoSChain (hash-full)                    | [README](xdc/README.md)         |
 | XLayer (deprecated) | `xlayer/`      | L2 (OP Stack)                       | op-geth + op-node + cdk-erigon (archival) | [README](xlayer/README.md)      |

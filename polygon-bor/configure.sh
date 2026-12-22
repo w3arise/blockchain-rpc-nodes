@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 #
-# Configure Polygon Bor: copy env.template.<network> to .env and set EXT_IP.
+# Configure Polygon Bor: write env.template (Bor image) and
+# env.template.<network> to .env, then set EXT_IP.
 #
 # Usage: ./configure.sh <mainnet|amoy>
 #
@@ -22,6 +23,7 @@ case "${NETWORK}" in
   *) usage ;;
 esac
 
+IMAGE_TEMPLATE="${SCRIPT_DIR}/env.template"
 ENV_TEMPLATE="${SCRIPT_DIR}/env.template.${NETWORK}"
 
 sed_inplace() {
@@ -33,13 +35,15 @@ sed_inplace() {
   mv "${tmp}" "${file}"
 }
 
-if [[ ! -f "${ENV_TEMPLATE}" ]]; then
-  echo "ERROR: missing ${ENV_TEMPLATE}" >&2
-  exit 1
-fi
+for template in "${IMAGE_TEMPLATE}" "${ENV_TEMPLATE}"; do
+  if [[ ! -f "${template}" ]]; then
+    echo "ERROR: missing ${template}" >&2
+    exit 1
+  fi
+done
 
-cp "${ENV_TEMPLATE}" "${ENV_FILE}"
-echo "copied $(basename "${ENV_TEMPLATE}") -> .env"
+cat "${IMAGE_TEMPLATE}" "${ENV_TEMPLATE}" > "${ENV_FILE}"
+echo "wrote env.template + $(basename "${ENV_TEMPLATE}") -> .env"
 
 PUBLIC_IP="$(curl -4 -sf ip.me | tr -d '[:space:]')"
 if [[ -z "${PUBLIC_IP}" ]]; then
@@ -50,8 +54,8 @@ fi
 sed_inplace "s|^EXT_IP=.*|EXT_IP=${PUBLIC_IP}|" "${ENV_FILE}"
 echo "set EXT_IP=${PUBLIC_IP} in .env"
 
-# shellcheck disable=SC1090
 set -a
+# shellcheck disable=SC1090
 source "${ENV_FILE}"
 set +a
 

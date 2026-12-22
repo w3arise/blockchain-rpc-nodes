@@ -458,6 +458,23 @@ chains:
     health_mode: block_time
     health_port_var: HTTP_PORT
 
+  # One Bor pin for mainnet and Amoy (env.template); network settings are in
+  # env.template.<network>. Minor releases can carry hard forks: read the notes.
+  - id: polygon-bor
+    class: tag-only
+    allow_series_jump: true
+    env_file: polygon-bor/env.template
+    var: BOR_IMAGE
+    image_prefix: "ghcr.io/0xpolygon/bor:"
+    compose_dir: polygon-bor
+    chain_links: false
+    source_type: github_releases
+    source_repo: 0xPolygon/bor
+    tag_prefix: v
+    exclude: "-rc,-alpha,-beta,-unsafe,-test,-hotfix,-preconf,-priv"
+    health_mode: block_time
+    health_port_var: HTTP_PORT
+
   - id: robinhood
     class: tag-only
     allow_series_jump: true

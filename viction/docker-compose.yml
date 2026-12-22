@@ -1,0 +1,30 @@
+services:
+  viction-node:
+    image: ${VICTION_IMAGE}
+    platform: linux/amd64
+    container_name: viction-node
+    ports:
+      - ${RPC_BIND_ADDR:-127.0.0.1}:${HTTP_PORT}:8545
+      - ${RPC_BIND_ADDR:-127.0.0.1}:${WS_PORT}:8546
+      - ${P2P_PORT}:${P2P_PORT}
+      - ${P2P_PORT}:${P2P_PORT}/udp
+    volumes:
+      - ${HOST_DATADIR:-$HOME/viction-data}:/tomochain/data
+    # The image entrypoint reads these, creates the genesis block in an empty
+    # datadir, and appends the command flags below.
+    environment:
+      NETWORK_ID: ${NETWORK_ID}
+      IDENTITY: ${IDENTITY}
+      EXTIP: ${EXT_IP}
+      P2P_PORT: ${P2P_PORT}
+      MAX_PEERS: ${MAX_PEERS}
+      BOOTNODES: ${BOOTNODES:-}
+    command:
+      - --gcmode=${GC_MODE:-full}
+      - --cache=${CACHE}
+      - --rpcapi=${HTTP_API}
+      - --wsapi=${WS_API}
+    ulimits:
+      nofile: 1048576
+    restart: unless-stopped
+    stop_grace_period: 5m
