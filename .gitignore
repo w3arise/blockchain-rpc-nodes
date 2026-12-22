@@ -60,3 +60,6 @@ target-native/
 
 # Agent worktrees (Claude Code)
 .claude/worktrees/
+
+# Local open items, not part of the repo
+/TODO.md
