@@ -33,7 +33,7 @@ Same-series patch tags are **tag-only** — see [AUTO_UPGRADES.md](../AUTO_UPGRA
 ./scripts/apply-tag-only.sh arbitrum
 ```
 
-Series jumps stay manual — stop compose, then pin and recreate. Cold-copy `$HOME/arbitrum-data` only when Offchain Labs release notes or docs say one-way / cannot downgrade (historically Nitro 3.8 and 3.10).
+Series jumps come as a separate PR and apply the same way: read the release notes before merging. When Offchain Labs release notes or docs say one-way / cannot downgrade (historically Nitro 3.8 and 3.10), set `AUTO_APPLY_HOLD=1` in `.env` before the merge, stop compose and cold-copy `$HOME/arbitrum-data` first.
 
 Keep `STATE_HISTORY` and `ARCHIVE` as they are on an existing datadir.
 

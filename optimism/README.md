@@ -12,7 +12,7 @@ Mainnet rollup node. Chain data: `$HOME/optimism-op-reth-data`, plus `$HOME/opti
 docker compose up -d    # COMPOSE_PROFILES=op-node by default
 ```
 
-Same-series Superchain patches for op-reth and op-node are **tag-only**: `./scripts/apply-tag-only.sh optimism`. The Kona image pin is separate.
+Same-series Superchain patches for op-reth and op-node are **tag-only**: `./scripts/apply-tag-only.sh optimism`. Kona has its own target: `./scripts/apply-tag-only.sh optimism-kona-node`. If your `.env` has no `KONA_NODE_IMAGE` line, add it (copy it from `env.template`), also when you do not run Kona: without it auto-apply refuses the Kona target.
 
 ## Rollup client
 

@@ -39,7 +39,7 @@ RPC stays localhost-only by default (`RPC_BIND_ADDR=127.0.0.1`). Inbound P2P (TC
 
 ## Upgrade
 
-Copy `VICTION_IMAGE` from `env.template` into `.env`, then `docker compose pull && docker compose up -d`. Check the [release notes](https://github.com/BuildOnViction/victionchain/releases) first: minor versions can carry a hard fork.
+Check the [release notes](https://github.com/BuildOnViction/victionchain/releases) first: minor versions can carry a hard fork. Then run `./scripts/apply-tag-only.sh viction` from the repo root.
 
 ## Testnet
 
