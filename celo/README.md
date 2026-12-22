@@ -51,7 +51,7 @@ For Celo Sepolia, set `OP_RETH_CHAIN=celo-sepolia`, `OP_NODE_NETWORK=celo-sepoli
 
 ## Upgrade
 
-Stop services, copy `OP_RETH_IMAGE`, `OP_NODE_IMAGE`, and `EIGENDA_PROXY_IMAGE` from `env.template` into `.env`, then `docker compose pull` and recreate containers. Compare pins to [celo-l2-node-docker-compose](https://github.com/celo-org/celo-l2-node-docker-compose) before bumping. Same-series **op-reth** tags may use `./scripts/apply-tag-only.sh celo` after merge; **op-node** and **EigenDA** stay manual (not in the same auto feed).
+After the pin PR merges, run `./scripts/apply-tag-only.sh celo` from the repo root (`OP_RETH_IMAGE`, `OP_NODE_IMAGE`, `EIGENDA_PROXY_IMAGE`). Check the release notes and [celo-l2-node-docker-compose](https://github.com/celo-org/celo-l2-node-docker-compose) before merging.
 
 ## Host ports
 

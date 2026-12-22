@@ -33,7 +33,9 @@ services:
       - --Metrics.ExposePort=${METRICS_PORT}
 
   # Maru Consensus Layer
-  maru:
+  # Not named "maru": host upgrades match containers by service name, and the
+  # besu-compose.yml target must not see this stack.
+  maru-nether:
     hostname: linea-maru
     container_name: linea-cl
     image: ${MARU_IMAGE}

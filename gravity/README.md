@@ -51,7 +51,7 @@ Compose publishes ports on a bridge network. `./configure.sh` sets `EXT_IP`, and
 
 ## Upgrade
 
-Stop the node, copy `GRAVITY_IMAGE` and `GRAVITY_SDK_REF` from `env.template` into `.env`, re-run `./configure.sh` if the genesis tag changed, `docker compose pull`, then `docker compose up -d`. Check the local head against `https://mainnet-rpc.gravity.xyz`.
+After the pin PR merges, run `./scripts/apply-tag-only.sh gravity` from the repo root. If `GRAVITY_SDK_REF` changed for a new genesis, copy it into `.env` and re-run `./configure.sh`. Check the local head against `https://mainnet-rpc.gravity.xyz`.
 
 Hardfork times are compiled into the binary. See [Gravity Mainnet Hardforks](https://docs.gravity.xyz/gravity-networks/mainnet-hardforks).
 

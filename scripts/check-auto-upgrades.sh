@@ -233,6 +233,8 @@ write_pr_body() {
       echo "Merge is the human gate that the series is still tag-only. This workflow does not auto-merge."
       echo "Series jumps (newer major.minor), when any, are a separate PR on \`auto-upgrade/series-jump\`."
     fi
+    echo
+    echo "Before merging, read each chain's row in \`AUTO_UPGRADES.md\` and check that every proposed image exists (some projects tag releases without publishing an image). cronos, tac and sei stop if a new version is installed before a pending upgrade height: if a halt is pending, revert that chain's pin line on this branch and merge the rest."
     if [[ "${#ROW_ERRORS[@]}" -gt 0 ]]; then
       echo
       row_errors_md

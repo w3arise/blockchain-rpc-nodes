@@ -13,7 +13,7 @@ docker compose up -d
 
 RPC: `http://127.0.0.1:8341` · WS: `ws://127.0.0.1:8342`
 
-`op-node` same-series patches are **tag-only**: `./scripts/apply-tag-only.sh worldchain`. The `world-chain` image is bumped by hand. The execution client is the World Chain image `ghcr.io/worldcoin/world-chain` (`OP_RETH_IMAGE`; its entrypoint is `world-chain`, so `command: node …` and `--chain=worldchain` are unchanged). `op-node` is the stock OP Labs image. Both datadir layout and flags follow the official node setup. Release tags `v*` are the image tags; check the release notes before bumping across a minor version.
+The `world-chain` and `op-node` pins are **tag-only**: `./scripts/apply-tag-only.sh worldchain`. The execution client is the World Chain image `ghcr.io/worldcoin/world-chain` (`OP_RETH_IMAGE`; its entrypoint is `world-chain`, so `command: node …` and `--chain=worldchain` are unchanged). `op-node` is the stock OP Labs image. Both datadir layout and flags follow the official node setup. Release tags `v*` are the image tags; check the release notes before bumping across a minor version.
 
 ## Host ports
 

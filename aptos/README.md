@@ -27,7 +27,7 @@ Example weekly timer (Monday 09:00, after the CI PR window):
 ```
 
 
-Minor/major jumps and genesis/waypoint refreshes stay manual.
+Minor and major jumps come as a separate PR: read the release notes before merging. Genesis/waypoint refreshes stay manual.
 
 ## Snapshot
 

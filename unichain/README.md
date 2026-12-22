@@ -54,7 +54,7 @@ To shrink state only, stop op-reth, set `[prune.segments.account_history]` and `
 
 ## Upgrade
 
-Stop the stack, copy `OP_RETH_IMAGE` and `OP_NODE_IMAGE` from `env.template` into `.env`, then `docker compose pull && docker compose up -d`. Same-series Superchain patches for op-reth and op-node are tag-only. `KONA_NODE_IMAGE` is separate: copy it by hand. After the pin PR merges, from the repo root:
+op-reth and op-node share one target; Kona has its own (`./scripts/apply-tag-only.sh unichain-kona-node`). If your `.env` has no `KONA_NODE_IMAGE` line, add it (copy it from `env.template`), also when you do not run Kona: without it auto-apply refuses the Kona target. After the pin PR merges, from the repo root:
 
 ```bash
 ./scripts/apply-tag-only.sh unichain
