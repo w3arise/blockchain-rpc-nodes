@@ -7,7 +7,7 @@ Bor needs a synced **Heimdall v2** REST API (`HEIMDALL_URL` in `.env`). This com
 ## Start
 
 ```bash
-./configure.sh mainnet      # copies env.template.mainnet -> .env, sets EXT_IP
+./configure.sh mainnet      # env.template + env.template.mainnet -> .env, sets EXT_IP
 docker compose pull
 docker compose up -d
 ```
@@ -41,7 +41,7 @@ docker compose pull
 docker compose up -d
 ```
 
-This copies `env.template.amoy` to `.env`: container **`bor-amoy`**, project **`polygon-bor-amoy`**, `$HOME/polygon-bor-amoy-data`, ports **8755** / **8756** / **31304** (`RPC_BIND_ADDR=0.0.0.0`), `--cache=8192`, 12 CPU / 24G, `GAS_CAP=1000000000`, APIs **eth,net,web3,bor**, and `HEIMDALL_URL=https://heimdall-api-amoy.polygon.technology`.
+This writes `env.template` (Bor image) and `env.template.amoy` to `.env`: container **`bor-amoy`**, project **`polygon-bor-amoy`**, `$HOME/polygon-bor-amoy-data`, ports **8755** / **8756** / **31304** (`RPC_BIND_ADDR=0.0.0.0`), `--cache=8192`, 12 CPU / 24G, `GAS_CAP=1000000000`, APIs **eth,net,web3,bor**, and `HEIMDALL_URL=https://heimdall-api-amoy.polygon.technology`.
 
 Both can run on one host: different container name, compose project, datadir, and ports. Start mainnet, then `./configure.sh amoy && docker compose up -d` — that overwrites `.env` but leaves `bor` running. `docker compose down` only stops the project named in the current `.env`. To recreate mainnet, run `./configure.sh mainnet` first.
 
@@ -49,7 +49,15 @@ Amoy snapshots: [All4nodes](https://all4nodes.io/Polygon) / [PublicNode](https:/
 
 ## Upgrade
 
-Stop Bor, copy `BOR_IMAGE` from `env.template.mainnet` or `env.template.amoy` into `.env`, then `docker compose pull` and `docker compose up -d`. Confirm Heimdall is healthy before restart. See [0xPolygon/bor releases](https://github.com/0xPolygon/bor/releases) for operator notes (not YAML auto-upgraded).
+Both networks use the `BOR_IMAGE` pin in `env.template`. Read the [0xPolygon/bor releases](https://github.com/0xPolygon/bor/releases) notes and confirm Heimdall is healthy, then from the repo root:
+
+```bash
+./scripts/apply-tag-only.sh polygon-bor
+```
+
+This upgrades the network in the current `.env`. When both run from one checkout, upgrade the other by hand after `./configure.sh <network>`: `docker compose pull && docker compose up -d`.
+
+`configure.sh` rewrites `.env` on every run: local edits and `AUTO_APPLY_HOLD` are lost and the image moves to the current pin. Set your edits again, then run those two commands.
 
 ## Host ports
 
