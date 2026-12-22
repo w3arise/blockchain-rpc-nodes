@@ -50,6 +50,7 @@ Allowlist: [`scripts/config/auto-upgrade.yaml`](scripts/config/auto-upgrade.yaml
 | ApeChain | `NITRO_IMAGE` | [ApeChain run-node docs](https://docs.apechain.com/run-node) image `apechain-v3.12.4-85c28aa` (Caldera ECR). GitHub replica-guide may lag; prefer the docs-linked v3.12.4 guide. Config uses `node.da.anytrust` + feed `allowed-addresses`. | needs-review |
 | Aptos | `APTOS_IMAGE` | `aptos-labs/aptos-core` tags `aptos-node-v*` (ignore `aptos-cli-v*`) | tag-only |
 | Arbitrum | `NITRO_IMAGE` | `OffchainLabs/nitro` (mainline) | tag-only |
+| Base | `BASE_NODE_IMAGE` | `base/base` releases `v*` (`ghcr.io/base/node`, one image for both clients). `base/node` is archived. Series jumps can remove flags or change defaults, so read the notes | tag-only |
 | Berachain | `BERA_RETH_IMAGE`, `BEACON_KIT_IMAGE` | `berachain/bera-reth`, `berachain/beacon-kit` — bera-reth is tag-only; beacon-kit stays needs-review | tag-only |
 | Bitlayer | `GETH_VERSION` | `bitlayer-org/bitlayer-l2` | needs-review |
 | B² Network | `OP_GETH_IMAGE`, `OP_NODE_IMAGE` | [B² rollup node docs](https://docs.bsquared.network/for-developers/running_rollup_node) / `b2network/docs` — **not** generic OP Labs | needs-review |

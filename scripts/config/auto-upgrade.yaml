@@ -54,6 +54,22 @@ chains:
     health_mode: block_time
     health_port_var: HTTP_PORT
 
+  # One image for base-reth-node and base-consensus. No series jump: minor
+  # releases can remove flags or change defaults.
+  - id: base
+    class: tag-only
+    env_file: base/env.template
+    var: BASE_NODE_IMAGE
+    image_prefix: "ghcr.io/base/node:"
+    compose_dir: base
+    chain_links: false
+    source_type: github_releases
+    source_repo: base/base
+    tag_prefix: v
+    exclude: "-rc,-alpha,-beta,-unsafe,-testnet"
+    health_mode: block_time
+    health_port_var: HTTP_PORT
+
   - id: berachain
     class: tag-only
     allow_series_jump: true
