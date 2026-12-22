@@ -21,7 +21,6 @@ services:
       BOOTNODES: ${BOOTNODES:-}
     command:
       - --gcmode=${GC_MODE:-full}
-      - --cache=${CACHE}
       - --rpcapi=${HTTP_API}
       - --wsapi=${WS_API}
     ulimits:
