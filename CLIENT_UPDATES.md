@@ -95,6 +95,7 @@ Allowlist: [`scripts/config/auto-upgrade.yaml`](scripts/config/auto-upgrade.yaml
 | Tac | `TACCHAIN_VERSION` | `TacBuild/tacchain` (ignore `-beta` / `-manual` unless requested) | needs-review |
 | Tempo | `TEMPO_IMAGE` | `tempoxyz/tempo` releases `tempo/v*`; `ghcr.io/tempoxyz/tempo` (image tag omits `tempo/v`) | tag-only |
 | Unichain | `OP_RETH_IMAGE`, `OP_NODE_IMAGE`, `KONA_NODE_IMAGE` | Shared Superchain (OP Labs). `Uniswap/unichain-node` compose lags; Karst is active (`keep_karst_upgrade_gas`) so stay on op-node v1.19.3+ with a matching op-reth. Kona (`kona-node/v*`) is optional and not production-ready; do not auto-upgrade it with the op-node apply group | tag-only (op-reth + op-node; kona needs-review) |
+| Viction | `VICTION_IMAGE` | `BuildOnViction/victionchain` releases (`buildonviction/node:v*`, linux/amd64). Minor versions can carry a hard fork | needs-review |
 | Worldchain | `OP_RETH_IMAGE`, `OP_NODE_IMAGE` | `worldcoin/world-chain` releases (`ghcr.io/worldcoin/world-chain`, tags `v*`); op-node is the stock OP Labs image | op-node tag-only; `world-chain` image manual (not in auto-upgrade) |
 | XDC | `XDC_VERSION` | `XinFinOrg/XDPoSChain` (ignore `*-testnet`) | needs-review |
 | XLayer (deprecated) | `OP_STACK_IMAGE_TAG`, `OP_GETH_IMAGE_TAG`, `ERIGON_VERSION` | Deprecated: upstream `okx/op-geth` is archived and end-of-support, so no further bumps. Use XLayer (op-reth) | deprecated |
