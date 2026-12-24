@@ -6,6 +6,10 @@ services:
   op-reth:
     image: "${OP_RETH_IMAGE_TAG}"
     container_name: xlayer-mainnet-op-reth
+    logging:
+      options:
+        max-size: "10m"
+        max-file: "3"
     cpus: ${CPU_COUNT_LIMIT:-24}
     entrypoint: ["op-reth"]
     ports:
@@ -63,6 +67,10 @@ services:
   op-node:
     image: "${OP_STACK_IMAGE_TAG}"
     container_name: xlayer-mainnet-reth-op-node
+    logging:
+      options:
+        max-size: "10m"
+        max-file: "3"
     entrypoint: sh
     networks:
       - xlayer-reth-network
