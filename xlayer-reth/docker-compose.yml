@@ -6,6 +6,10 @@ services:
   op-reth:
     image: "${OP_RETH_IMAGE_TAG}"
     container_name: xlayer-mainnet-op-reth
+    logging:
+      options:
+        max-size: "10m"
+        max-file: "3"
     cpus: ${CPU_COUNT_LIMIT:-24}
     entrypoint: ["op-reth"]
     ports:
@@ -45,6 +49,7 @@ services:
       - --trusted-peers=${RETH_TRUSTED_PEERS}
       - --rpc.legacy-url=${X_LAYER_LEGACY_RPC_URL}
       - --rpc.legacy-timeout=${X_LAYER_LEGACY_RPC_TIMEOUT}
+      - --rpc.gascap=${GAS_CAP:-600000000}
       - --log.stdout.filter=info
       - --log.file.directory=/logs
       - --log.file.filter=info
@@ -62,6 +67,10 @@ services:
   op-node:
     image: "${OP_STACK_IMAGE_TAG}"
     container_name: xlayer-mainnet-reth-op-node
+    logging:
+      options:
+        max-size: "10m"
+        max-file: "3"
     entrypoint: sh
     networks:
       - xlayer-reth-network
@@ -71,7 +80,6 @@ services:
       - ${HOME}/xlayer-reth-op-node-data:/data
       - ./config/rollup-mainnet.json:/rollup.json
       - ./config/jwt.txt:/jwt.txt
-      - ./logs-mainnet/op-node:/var/log/op-node
     command:
       - -c
       - |
@@ -98,7 +106,7 @@ services:
           --conductor.enabled=false \
           --safedb.path=/data/safedb \
           --syncmode=${OP_NODE_SYNCMODE} \
-          2>&1 | tee /var/log/op-node/op-node.log
+          2>&1
     restart: unless-stopped
     stop_grace_period: 60s
     depends_on:
