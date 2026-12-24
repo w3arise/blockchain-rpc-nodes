@@ -6,6 +6,10 @@ services:
   op-geth:
     image: "${OP_GETH_IMAGE_TAG}"
     container_name: xlayer-mainnet-op-geth
+    logging:
+      options:
+        max-size: "10m"
+        max-file: "3"
     cpus: ${CPU_COUNT_LIMIT:-24}
     entrypoint: geth
     ports:
@@ -43,6 +47,10 @@ services:
   op-node:
     image: "${OP_STACK_IMAGE_TAG}"
     container_name: xlayer-mainnet-op-node
+    logging:
+      options:
+        max-size: "10m"
+        max-file: "3"
     entrypoint: sh
     networks:
       - xlayer-network
@@ -89,6 +97,10 @@ services:
         XERIGON_REF: ${ERIGON_VERSION}
     image: xlayer-cdk-erigon:${ERIGON_VERSION}
     container_name: xlayer-cdk-erigon
+    logging:
+      options:
+        max-size: "10m"
+        max-file: "3"
     restart: unless-stopped
     cpus: ${CPU_COUNT_LIMIT:-24}
     mem_limit: ${MEM_LIMIT}
