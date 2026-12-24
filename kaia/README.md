@@ -12,6 +12,8 @@ docker compose up -d
 
 RPC: `http://127.0.0.1:8551` · WS: `ws://127.0.0.1:8552`
 
+RPC namespaces: `HTTP_API` / `WS_API` in `.env` (default `klay,eth,net,txpool`); run `docker compose up -d` after a change. Kaia v3 removed the `web3` namespace, so `web3_clientVersion` is not available; use `klay_clientVersion`.
+
 ## Snapshot
 
 Official pruned chaindata (state migrated or live pruning). Pick a tarball from [packages.kaia.io/mainnet/chaindata/](https://packages.kaia.io/mainnet/chaindata/) or [pruning-chaindata/](https://packages.kaia.io/mainnet/pruning-chaindata/), then:
