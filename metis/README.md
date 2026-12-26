@@ -49,6 +49,8 @@ Raise L1 geth **`--rpc.batch-response-max-size=50000000`** if DTL reports “res
 - JSON-RPC / WS: `RPC_BIND_ADDR` + `HTTP_PORT` / `WS_PORT` (default `127.0.0.1:28555` / `28556`) → container `8545` / `8546`
 - l2geth P2P: set **`P2P_PORT`** in `.env` (host publish + `geth.sh` **`PORT`** inside the container — must match). **`EXT_IP`** is your public IPv4 for the enode (`--nat extip`); `configure.sh` sets it from ip.me.
 - Bootnodes: **`BOOTNODES`** in `.env` (official list from `env.template`); append extra enodes comma-separated
+- Block sources: l2geth imports P2P blocks only from the peers in `config/allowlist.json` (official list from [metis-ansible](https://github.com/MetisProtocol/metis-ansible)). If none of them is connected, sync waits; it does not fall back to other peers. The file is read at startup, so restart l2geth after editing it.
+- RPC APIs: `debug` is off, because parallel `debug_trace*` calls can use all CPU and stall sync. To enable it, add `debug` to `RPC_API` / `WS_API` in `config/l2geth.env.template` and run `./configure.sh`.
 - After changing ports, `EXT_IP` or `BOOTNODES`: `./configure.sh` then `docker compose up -d --force-recreate`
 - DTL (`7878`) is Docker-internal only
 

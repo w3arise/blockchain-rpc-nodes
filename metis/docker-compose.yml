@@ -24,6 +24,10 @@ services:
       - config/l2geth.env
     volumes:
       - ${HOST_L2GETH_DATADIR:-$HOME/metis-l2geth-data}:/root/.ethereum
+      - ./config/allowlist.json:/root/allowlist.json:ro
+    command:
+      - --p2p.whitelist
+      - /root/allowlist.json
     ports:
       - ${RPC_BIND_ADDR:-127.0.0.1}:${HTTP_PORT}:8545
       - ${RPC_BIND_ADDR:-127.0.0.1}:${WS_PORT}:8546
