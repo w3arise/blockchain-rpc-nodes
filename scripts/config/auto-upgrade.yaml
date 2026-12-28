@@ -889,6 +889,23 @@ chains:
     health_mode: block_time
     health_port_var: HTTP_PORT
 
+  # JSON-RPC is served at /jsonrpc, not at the root path.
+  - id: tron
+    class: tag-only
+    allow_series_jump: true
+    env_file: tron/env.template
+    var: TRON_IMAGE
+    image_prefix: "tronprotocol/java-tron:"
+    compose_dir: tron
+    chain_links: false
+    source_type: github_releases
+    source_repo: tronprotocol/java-tron
+    tag_prefix: GreatVoyage-v
+    exclude: "-rc,-alpha,-beta,-unsafe,-testnet"
+    health_mode: block_time
+    health_path: /jsonrpc
+    health_port_var: HTTP_PORT
+
   - id: unichain-op-reth
     class: tag-only
     allow_series_jump: true

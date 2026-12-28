@@ -1,0 +1,60 @@
+services:
+  tron-node:
+    image: ${TRON_IMAGE}
+    platform: linux/amd64
+    container_name: tron-node
+    command:
+      - -c
+      - /java-tron/node.conf
+      - -d
+      - /data
+    environment:
+      JAVA_OPTS: ${JAVA_OPTS}
+    # Compose does not recreate the container when only the inline config below
+    # changes. This label makes every value in it count as a change.
+    labels:
+      node.conf: "${EXT_IP} ${DB_ENGINE} ${CHECKPOINT_VERSION} ${LOGS_MAX_BLOCK_RANGE} ${GAS_CAP}"
+    configs:
+      - source: node_conf
+        target: /java-tron/node.conf
+    volumes:
+      - ${HOST_DATADIR:-$HOME/tron-data}:/data
+      # java-tron logs to files (rotated), not to stdout
+      - ${HOST_DATADIR:-$HOME/tron-data}/logs:/java-tron/logs
+    ports:
+      - ${RPC_BIND_ADDR:-127.0.0.1}:${HTTP_PORT}:8545
+      - ${RPC_BIND_ADDR:-127.0.0.1}:${FULLNODE_HTTP_PORT}:8090
+      - ${RPC_BIND_ADDR:-127.0.0.1}:${SOLIDITY_HTTP_PORT}:8091
+      - ${RPC_BIND_ADDR:-127.0.0.1}:${GRPC_PORT}:50051
+      - ${P2P_PORT}:${P2P_PORT}
+      - ${P2P_PORT}:${P2P_PORT}/udp
+    ulimits:
+      nofile: 1048576
+    restart: unless-stopped
+    stop_grace_period: 5m
+
+# java-tron does not read env vars in its config file, so compose fills them in.
+# The include is the mainnet config shipped in the image (seeds, genesis).
+configs:
+  node_conf:
+    content: |
+      include file("/java-tron/config.conf")
+
+      storage.db.engine = "${DB_ENGINE}"
+      storage.checkpoint.version = ${CHECKPOINT_VERSION}
+
+      node.listen.port = ${P2P_PORT}
+      node.discovery.external.ip = "${EXT_IP}"
+      node.minConnections = 4
+
+      # Lite database only: allow native history calls for the data it has
+      node.openHistoryQueryWhenLiteFN = true
+
+      node.jsonrpc.httpFullNodeEnable = true
+      node.jsonrpc.httpFullNodePort = 8545
+      node.jsonrpc.maxBlockRange = ${LOGS_MAX_BLOCK_RANGE}
+
+      # eth_call and eth_estimateGas fail without supportConstant
+      vm.supportConstant = true
+      vm.estimateEnergy = true
+      vm.maxEnergyLimitForConstant = ${GAS_CAP}

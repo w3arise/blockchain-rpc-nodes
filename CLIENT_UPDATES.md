@@ -95,6 +95,7 @@ Allowlist: [`scripts/config/auto-upgrade.yaml`](scripts/config/auto-upgrade.yaml
 | Sonic | `SONIC_VERSION` | `0xsoniclabs/sonic` | tag-only |
 | Tac | `TACCHAIN_VERSION` | `TacBuild/tacchain` (ignore `-beta` / `-manual` unless requested). A halt upgrade (patches too) installed early stops the node: revert this pin in the PR until the halt | tag-only |
 | Tempo | `TEMPO_IMAGE` | `tempoxyz/tempo` releases `tempo/v*`; `ghcr.io/tempoxyz/tempo` (image tag omits `tempo/v`) | tag-only |
+| TRON | `TRON_IMAGE` | `tronprotocol/java-tron` releases (`tronprotocol/java-tron:GreatVoyage-v*`). Releases can be mandatory by a date or carry a proposal: read the notes | tag-only |
 | Unichain | `OP_RETH_IMAGE`, `OP_NODE_IMAGE`, `KONA_NODE_IMAGE` | Shared Superchain (OP Labs). `Uniswap/unichain-node` compose lags; Karst is active (`keep_karst_upgrade_gas`) so stay on op-node v1.19.3+ with a matching op-reth. Kona (`kona-node/v*`) is optional and not production-ready; it is outside the op-node apply group | tag-only (Kona is its own target) |
 | Viction | `VICTION_IMAGE` | `BuildOnViction/victionchain` releases (`buildonviction/node:v*`, linux/amd64). Minor versions can carry a hard fork | tag-only |
 | Worldchain | `OP_RETH_IMAGE`, `OP_NODE_IMAGE` | `worldcoin/world-chain` releases (`ghcr.io/worldcoin/world-chain`, tags `v*`); op-node is the stock OP Labs image | tag-only |
