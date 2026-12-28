@@ -43,6 +43,7 @@ Lookup rules for *where* to find upstream versions stay in [CLIENT_UPDATES.md](C
 | Sonic | `SONIC_VERSION=v2.2.*` | tag-only | **yes** — same-series; host apply **builds** the local image | `./scripts/apply-tag-only.sh sonic` |
 | TAC | `TACCHAIN_VERSION` | tag-only | **yes** — same-series and series jumps. Host apply **builds** the local image. A halt upgrade (patches too) installed early stops the node: revert this pin in the PR until the halt | `./scripts/apply-tag-only.sh tac` |
 | Tempo | `tempo:1.19.*` | tag-only | **yes** — same-series `1.19.*` (git tag `tempo/v*` → GHCR tag without `tempo/v`) | `./scripts/apply-tag-only.sh tempo` |
+| TRON | `java-tron:GreatVoyage-v4.8.*` | tag-only | **yes** — same-series and series jumps. Releases can be mandatory by a date: read the notes | `./scripts/apply-tag-only.sh tron` |
 | Unichain | OP Labs `op-reth` + `op-node` | tag-only | **yes** — same-series Superchain tags (`apply_group: unichain`) | `./scripts/apply-tag-only.sh unichain` |
 | Unichain Kona | `KONA_NODE_IMAGE` | tag-only | **yes** — same-series and series jumps. Own target. `.env` needs the `KONA_NODE_IMAGE` line even without Kona. On hosts that run op-node, a Kona bump briefly restarts op-node, because op-node loads `.env` | `./scripts/apply-tag-only.sh unichain-kona-node` |
 | Viction | `buildonviction/node:v2.6.*` | tag-only | **yes** — same-series and series jumps. Minor releases can carry a hard fork: read the notes and merge before the fork block | `./scripts/apply-tag-only.sh viction` |

@@ -76,6 +76,7 @@ Not every chain uses every file. Chain data is stored under `$HOME` on the host,
 | Sonic               | `sonic/`       | L1                                  | sonic-node                                | [README](sonic/README.md)       |
 | Tac                 | `tac/`         | L1 (CosmoseVM / Ethermint)          | tacchaind                                 | [README](tac/README.md)         |
 | Tempo               | `tempo/`       | L1                                  | tempo (Reth SDK + Simplex BFT)            | [README](tempo/README.md)       |
+| TRON                | `tron/`        | L1 (TVM, EVM-like)                  | java-tron FullNode                        | [README](tron/README.md)        |
 | Unichain            | `unichain/`    | L2 (OP Stack)                       | op-reth + op-node                         | [README](unichain/README.md)    |
 | Viction             | `viction/`     | L1 (EVM, PoSV)                      | tomo (geth fork, hash-full)               | [README](viction/README.md)     |
 | Worldchain          | `worldchain/`  | L2 (OP Stack)                       | op-reth + op-node                         | [README](worldchain/README.md)  |

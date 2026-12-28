@@ -290,7 +290,7 @@ if [[ "${health_bind}" == "0.0.0.0" || -z "${health_bind}" ]]; then
   health_bind="127.0.0.1"
 fi
 
-url="http://${health_bind}:${health_port}"
+url="http://${health_bind}:${health_port}${HEALTH_PATH}"
 
 # A fast compose recreate can still be serving the previous process. Wait so
 # the first probe cannot pass on that process before the new one is up.
@@ -352,7 +352,6 @@ if [[ "${HEALTH_MODE}" == "tcp" ]]; then
   exit 1
 fi
 
-url="${url}${HEALTH_PATH}"
 echo "Waiting for ${url} (timeout ${HEALTH_TIMEOUT}s)"
 
 deadline=$((SECONDS + HEALTH_TIMEOUT))
