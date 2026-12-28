@@ -53,4 +53,6 @@ Copy `BASE_NODE_IMAGE` from `env.template` into `.env`, then `docker compose pul
 
 For Base Sepolia (chain ID 84532), set the values at the end of `env.template` and use `--chain=base-sepolia` in the snapshot command.
 
+To run mainnet and Sepolia on one host, use a separate checkout for each. Give the second one its own `COMPOSE_PROJECT_NAME`, `CONTAINER_PREFIX`, ports, `HOST_DATADIR` and `HOST_CONSENSUS_DATADIR`.
+
 Docs: [Run a node](https://docs.base.org/specifications/node-operators/run-a-node) · [Snapshots](https://docs.base.org/specifications/node-operators/snapshots) · [Performance](https://docs.base.org/specifications/node-operators/performance-tuning)
