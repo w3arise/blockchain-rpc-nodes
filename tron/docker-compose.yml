@@ -45,6 +45,10 @@ configs:
 
       node.listen.port = ${P2P_PORT}
       node.discovery.external.ip = "${EXT_IP}"
+      node.minConnections = 4
+
+      # Lite database only: allow native history calls for the data it has
+      node.openHistoryQueryWhenLiteFN = true
 
       node.jsonrpc.httpFullNodeEnable = true
       node.jsonrpc.httpFullNodePort = 8545

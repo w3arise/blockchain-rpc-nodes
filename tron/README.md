@@ -41,7 +41,7 @@ TRON is not fully EVM-compatible:
 
 The server offers plain HTTP only, so the transfer is checked for damage but not for tampering.
 
-**Lite FullNode:** the same source has a small database (about 65 GB compressed) with the current state and the last 65,536 blocks. Receipts and logs start at the snapshot, and JSON-RPC returns error `4444` for missing history. Many native block and transaction history calls are disabled. To use it, set `SNAPSHOT_FILE=LiteFullNode_output-directory.tgz` in `.env` before the restore.
+**Lite FullNode:** the same source has a small database (about 65 GB compressed) with the current state and the last 65,536 blocks. Receipts and logs start at the snapshot, and JSON-RPC returns error `4444` for missing history. Native history calls answer only for the data that is there. To use it, set `SNAPSHOT_FILE=LiteFullNode_output-directory.tgz` in `.env` before the restore.
 
 Other regions and variants (LevelDB, internal transactions, historical balances): [Data snapshots](https://tronprotocol.github.io/documentation-en/using_javatron/backup_restore/). `DB_ENGINE` must match the snapshot.
 
