@@ -1,7 +1,8 @@
 services:
   base-reth-node:
     image: ${BASE_NODE_IMAGE}
-    container_name: base-reth-node
+    container_name: ${CONTAINER_PREFIX:-base}-reth-node
+    mem_limit: ${MEM_LIMIT:-0}
     ports:
       - ${RPC_BIND_ADDR:-127.0.0.1}:${HTTP_PORT}:8545
       - ${RPC_BIND_ADDR:-127.0.0.1}:${WS_PORT}:8546
@@ -44,7 +45,7 @@ services:
 
   base-consensus:
     image: ${BASE_NODE_IMAGE}
-    container_name: base-consensus
+    container_name: ${CONTAINER_PREFIX:-base}-consensus
     entrypoint: ["./base-consensus"]
     command:
       - node
@@ -59,6 +60,8 @@ services:
       - ${RPC_BIND_ADDR:-127.0.0.1}:${CONSENSUS_RPC_PORT}:9545
       - ${CONSENSUS_P2P_PORT}:${CONSENSUS_P2P_PORT}
       - ${CONSENSUS_P2P_PORT}:${CONSENSUS_P2P_PORT}/udp
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
     volumes:
       - ${HOST_CONSENSUS_DATADIR:-$HOME/base-consensus-data}:/data
       - ./config:/config:ro
