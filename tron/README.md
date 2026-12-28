@@ -22,7 +22,8 @@ The default Java heap (`-Xmx12G` in `JAVA_OPTS`) fits a 32 GB host. For RPC node
 | JSON-RPC | `http://127.0.0.1:8961/jsonrpc` | Ethereum-style reads and logs. The path is required |
 | HTTP API | `http://127.0.0.1:8090/wallet/...` | Native API, sends transactions |
 | HTTP API (solidified) | `http://127.0.0.1:8091/walletsolidity/...` | Native API, final data only |
-| gRPC | `127.0.0.1:50051` | Native API, sends transactions |
+| gRPC (`protocol.Wallet`) | `127.0.0.1:50051` | Native API, sends transactions |
+| gRPC (solidified, `protocol.WalletSolidity`) | `127.0.0.1:50061` | Native API, final data only |
 
 TRON is not fully EVM-compatible:
 
