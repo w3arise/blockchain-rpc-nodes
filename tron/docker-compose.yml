@@ -26,6 +26,7 @@ services:
       - ${RPC_BIND_ADDR:-127.0.0.1}:${FULLNODE_HTTP_PORT}:8090
       - ${RPC_BIND_ADDR:-127.0.0.1}:${SOLIDITY_HTTP_PORT}:8091
       - ${RPC_BIND_ADDR:-127.0.0.1}:${GRPC_PORT}:50051
+      - ${RPC_BIND_ADDR:-127.0.0.1}:${SOLIDITY_GRPC_PORT}:50061
       - ${P2P_PORT}:${P2P_PORT}
       - ${P2P_PORT}:${P2P_PORT}/udp
     ulimits:
