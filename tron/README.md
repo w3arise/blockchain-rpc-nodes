@@ -13,7 +13,7 @@ docker compose up -d
 tail -f $HOME/tron-data/logs/tron.log
 ```
 
-On hosts with more than 32 GB RAM, raise `-Xmx` in `JAVA_OPTS` to about 40% of RAM.
+The default Java heap (`-Xmx12G` in `JAVA_OPTS`) fits a 32 GB host. For RPC nodes with 64 GB RAM or more, set `-Xmx24G`.
 
 ## RPC
 
