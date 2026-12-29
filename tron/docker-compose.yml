@@ -8,6 +8,8 @@ services:
       - /java-tron/node.conf
       - -d
       - /data
+      - --log-config
+      - /java-tron/logback.xml
     environment:
       JAVA_OPTS: ${JAVA_OPTS}
     # Compose does not recreate the container when only the inline config below
@@ -19,6 +21,8 @@ services:
         target: /java-tron/node.conf
     volumes:
       - ${HOST_DATADIR:-$HOME/tron-data}:/data
+      # Log levels and rotation (WARN, 2 GB per log)
+      - ./config/logback.xml:/java-tron/logback.xml:ro
       # java-tron logs to files (rotated), not to stdout
       - ${HOST_DATADIR:-$HOME/tron-data}/logs:/java-tron/logs
     ports:

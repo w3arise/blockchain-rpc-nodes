@@ -10,7 +10,13 @@ Hardware (official recommendation): 16+ cores, 32 GB+ RAM, 4 TB SSD. The full sn
 ./configure.sh
 ./restore-snapshot.sh
 docker compose up -d
-tail -f $HOME/tron-data/logs/tron.log
+```
+
+Check sync (the block number should rise):
+
+```bash
+curl -s -X POST http://127.0.0.1:8961/jsonrpc -H 'Content-Type: application/json' \
+  -d '{"jsonrpc":"2.0","id":1,"method":"eth_blockNumber","params":[]}'
 ```
 
 The default Java heap (`-Xmx12G` in `JAVA_OPTS`) fits a 32 GB host. For RPC nodes with 64 GB RAM or more, set `-Xmx24G`.
@@ -45,6 +51,10 @@ The server offers plain HTTP only, so the transfer is checked for damage but not
 **Lite FullNode:** the same source has a small database (about 65 GB compressed) with the current state and the last 65,536 blocks. Receipts and logs start at the snapshot, and JSON-RPC returns error `4444` for missing history. Native history calls answer only for the data that is there. To use it, set `SNAPSHOT_FILE=LiteFullNode_output-directory.tgz` in `.env` before the restore.
 
 Other regions and variants (LevelDB, internal transactions, historical balances): [Data snapshots](https://tronprotocol.github.io/documentation-en/using_javatron/backup_restore/). `DB_ENGINE` must match the snapshot.
+
+## Logs
+
+Logs are in `$HOME/tron-data/logs` (`tron.log`, `db/db.log`, `grpc/grpc.log`). `config/logback.xml` keeps warnings and errors only, for 7 days and up to 2 GB of rotated files per log. To see normal sync progress, change `WARN` to `INFO` there, on the root and on the loggers you need, then run `docker compose restart`.
 
 ## State retention
 
