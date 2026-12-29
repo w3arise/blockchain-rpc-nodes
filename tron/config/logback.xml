@@ -1,0 +1,160 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<!-- java-tron's default logback.xml (GreatVoyage-v4.8.3) with two changes:
+     loggers at WARN instead of INFO, and totalSizeCap 2GB instead of 50GB per log.
+     Loaded with the log-config option; it replaces the default completely. -->
+<configuration>
+
+  <!-- Propagate logback level changes back to JUL, eliminating the 60x overhead
+       for disabled log statements when using the jul-to-slf4j bridge.
+       resetJUL=true clears any explicit JUL logger levels so that the levels
+       declared below are the effective ones. -->
+  <contextListener class="ch.qos.logback.classic.jul.LevelChangePropagator">
+    <resetJUL>true</resetJUL>
+  </contextListener>
+
+  <!-- Be sure to flush latest logs on exit -->
+  <shutdownHook class="org.tron.core.config.TronLogShutdownHook"/>
+  <conversionRule conversionWord="m"
+    converterClass="org.tron.common.log.layout.DesensitizedConverter"/>
+
+  <appender name="CONSOLE" class="ch.qos.logback.core.ConsoleAppender">
+    <encoder>
+      <pattern>%d{HH:mm:ss.SSS} %-5level [%t] [%c{1}]\(%F:%L\) %m%n</pattern>
+    </encoder>
+    <filter class="ch.qos.logback.classic.filter.ThresholdFilter">
+      <level>INFO</level>
+    </filter>
+  </appender>
+
+  <appender class="ch.qos.logback.core.rolling.RollingFileAppender"
+    name="FILE">
+    <file>./logs/tron.log</file>
+    <rollingPolicy
+      class="ch.qos.logback.core.rolling.SizeAndTimeBasedRollingPolicy">
+      <!-- rollover daily -->
+      <fileNamePattern>./logs/tron-%d{yyyy-MM-dd}.%i.log.gz</fileNamePattern>
+      <!-- each file should be at most 500MB, keep 7 days worth of history, but at most 2GB -->
+      <maxFileSize>500MB</maxFileSize>
+      <maxHistory>7</maxHistory>
+      <totalSizeCap>2GB</totalSizeCap>
+    </rollingPolicy>
+    <encoder>
+      <pattern>%d{HH:mm:ss.SSS} %-5level [%t] [%c{1}]\(%F:%L\) %m%n</pattern>
+    </encoder>
+    <filter class="ch.qos.logback.classic.filter.ThresholdFilter">
+      <level>TRACE</level>
+    </filter>
+  </appender>
+
+  <appender name="DB" class="ch.qos.logback.core.rolling.RollingFileAppender">
+    <File>./logs/db/db.log</File>
+    <rollingPolicy class="ch.qos.logback.core.rolling.SizeAndTimeBasedRollingPolicy">
+      <fileNamePattern>./logs/db/db-%d{yyyy-MM-dd}.%i.log.gz</fileNamePattern>
+      <maxFileSize>500MB</maxFileSize>
+      <maxHistory>7</maxHistory>
+      <totalSizeCap>2GB</totalSizeCap>
+    </rollingPolicy>
+    <encoder charset="UTF-8">
+      <pattern>%d{HH:mm:ss.SSS} %m%n</pattern>
+      <charset>UTF-8</charset>
+    </encoder>
+    <filter class="ch.qos.logback.classic.filter.ThresholdFilter">
+      <level>TRACE</level>
+    </filter>
+  </appender>
+
+  <appender name="GRPC_FILE" class="ch.qos.logback.core.rolling.RollingFileAppender">
+    <file>./logs/grpc/grpc.log</file>
+    <rollingPolicy class="ch.qos.logback.core.rolling.SizeAndTimeBasedRollingPolicy">
+      <fileNamePattern>./logs/grpc/grpc-%d{yyyy-MM-dd}.%i.log.gz</fileNamePattern>
+      <maxFileSize>500MB</maxFileSize>
+      <maxHistory>7</maxHistory>
+      <totalSizeCap>2GB</totalSizeCap>
+    </rollingPolicy>
+    <encoder>
+      <pattern>%d{HH:mm:ss.SSS} %-5level [%t] [%c{1}] %m%n</pattern>
+    </encoder>
+    <filter class="ch.qos.logback.classic.filter.ThresholdFilter">
+      <level>TRACE</level>
+    </filter>
+  </appender>
+
+  <appender class="ch.qos.logback.classic.AsyncAppender" name="GRPC">
+    <queueSize>1024</queueSize>
+    <discardingThreshold>0</discardingThreshold>
+    <neverBlock>true</neverBlock>
+    <maxFlushTime>5000</maxFlushTime>
+    <appender-ref ref="GRPC_FILE"/>
+  </appender>
+
+  <appender class="ch.qos.logback.classic.AsyncAppender" name="ASYNC">
+    <!-- Don't discard INFO, DEBUG, TRACE events in case of queue is 80% full -->
+    <discardingThreshold>0</discardingThreshold>
+    <!-- Default is 256 -->
+    <!-- Logger will block incoming events (log calls) until queue will free some space -->
+    <!-- (the smaller value -> flush occurs often) -->
+    <queueSize>100</queueSize>
+    <includeCallerData>true</includeCallerData>
+    <!-- Allow up to 5 s to drain the queue on shutdown before giving up -->
+    <maxFlushTime>5000</maxFlushTime>
+    <appender-ref ref="FILE"/>
+  </appender>
+
+  <appender name="METRICS" class="org.tron.common.prometheus.InstrumentedAppender" />
+
+  <root level="WARN">
+    <!--<appender-ref ref="CONSOLE"/>-->
+    <appender-ref ref="ASYNC"/>
+    <appender-ref ref="METRICS"/>
+  </root>
+
+  <logger level="WARN" name="app"/>
+  <logger level="WARN" name="net"/>
+  <logger level="WARN" name="backup"/>
+  <logger level="WARN" name="discover"/>
+  <logger level="WARN" name="crypto"/>
+  <logger level="WARN" name="utils"/>
+  <logger level="WARN" name="actuator"/>
+  <logger level="WARN" name="API"/>
+  <logger level="WARN" name="witness"/>
+  <logger level="WARN" name="DB"/>
+  <logger level="WARN" name="capsule"/>
+  <logger level="WARN" name="VM"/>
+  <logger level="WARN" name="AccountState"/>
+  <logger level="WARN" name="Commons"/>
+  <logger level="WARN" name="Exit"/>
+  <logger level="WARN" name="Parser"/>
+  <logger level="WARN" name="Repository"/>
+  <logger level="WARN" name="TransactionRegister"/>
+  <logger level="WARN" name="VMConfigLoader"/>
+  <logger level="WARN" name="VMProcessor"/>
+  <logger level="WARN" name="common-executor"/>
+  <logger level="WARN" name="consensus"/>
+  <logger level="WARN" name="db"/>
+  <logger level="WARN" name="event"/>
+  <logger level="WARN" name="httpApiAccessFilter"/>
+  <logger level="WARN" name="httpInterceptor"/>
+  <logger level="WARN" name="metrics"/>
+  <logger level="WARN" name="mortgage"/>
+  <logger level="WARN" name="pbft"/>
+  <logger level="WARN" name="pbft-data-sync"/>
+  <logger level="WARN" name="rewardViCalService"/>
+  <logger level="WARN" name="rpc"/>
+  <logger level="WARN" name="service"/>
+  <logger level="WARN" name="shieldTransaction"/>
+  <logger level="WARN" name="vm"/>
+  <logger level="WARN" name="LEVELDB" additivity="false">
+    <appender-ref ref="DB"/>
+  </logger>
+  <logger level="WARN" name="ROCKSDB" additivity="false" >
+    <appender-ref ref="DB"/>
+  </logger>
+  <logger level="WARN" name="tool" additivity="false">
+    <appender-ref ref="CONSOLE"/>
+  </logger>
+  <logger level="WARN" name="io.grpc" additivity="false">
+    <appender-ref ref="GRPC"/>
+  </logger>
+
+</configuration>
